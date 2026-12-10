@@ -7,7 +7,9 @@ Two tools, two jobs:
   the same numbers on every run. It answers *"did this PR add work?"*.
 - **PHPBench** measures wall-clock time locally. It answers *"is it actually
   faster?"*, which counts cannot: allocations, cache misses and file I/O cost time
-  that instructions do not show.
+  that instructions do not show. On pull requests, `phpbench.yml` also posts a
+  `ThemeBench` and `TemplateCacheBench` comparison on PHP 8.5, for information
+  only: shared runners are too noisy for wall-clock times to gate.
 
 | Benchmark | Tally (CI) | PHPBench (local) |
 | --- | --- | --- |
@@ -63,7 +65,7 @@ PHPBench cannot run Tally data providers.
 
 ## Tally in CI
 
-`tally.yml` compares every pull request with its base, on PHP 8.2 to 8.5. Each job
+`tally.yml` compares every pull request with its base, on PHP 8.4 to 8.6. Each job
 measures both in the same run, so the runner, the PHP build and the libraries are
 the same for both, and only the code can move the numbers. No numbers are
 committed, so there is nothing to keep up to date. `GrowthBench` checks its
