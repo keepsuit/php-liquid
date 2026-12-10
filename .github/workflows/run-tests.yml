@@ -18,7 +18,7 @@ jobs:
       fail-fast: true
       matrix:
         os: [ubuntu-latest]
-        php: ['8.5', '8.4', '8.3', '8.2']
+        php: ['8.6', '8.5', '8.4', '8.3', '8.2']
         stability: [prefer-lowest, prefer-stable]
 
     name: Test on P${{ matrix.php }} - ${{ matrix.stability }} - ${{ matrix.os }}
@@ -64,7 +64,7 @@ jobs:
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.4'
+          php-version: '8.5'
           extensions: ${{ env.REQUIRED_PHP_EXTENSIONS }}
           coverage: none
 
@@ -72,7 +72,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ~/.composer/cache
-          key: php-8.4-composer-ubuntu-latest-prefer-stable
+          key: php-8.5-composer-ubuntu-latest-prefer-stable
 
       - name: Install dependencies
         run: composer update --prefer-stable --prefer-dist --no-interaction
