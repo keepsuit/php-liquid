@@ -23,8 +23,11 @@ final class RangeSlice implements \Countable, \IteratorAggregate
 
     public function count(): int
     {
-        // Range::length() is never negative; max() only proves it to PHPStan.
-        return max(0, (new Range(min($this->from, $this->to), max($this->from, $this->to)))->length());
+        $low = min($this->from, $this->to);
+        $high = max($this->from, $this->to);
+
+        // Saturates instead of overflowing to float when the span exceeds PHP_INT_MAX.
+        return $low <= 0 && $high >= PHP_INT_MAX + $low ? PHP_INT_MAX : max(1, $high - $low + 1);
     }
 
     /**
