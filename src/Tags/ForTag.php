@@ -268,11 +268,15 @@ class ForTag extends TagBlock implements CanBeCompiled, CanBeStreamed, HasParseT
             default => throw new InvalidArgumentException('Invalid integer'),
         };
         $segment = match (true) {
-            $collection instanceof Range => $collection->iterate($offset, $length, $reversed),
+            $collection instanceof Range => $collection->iterate($offset, $length),
             $offset === 0 && $length === null => $collection,
             default => array_slice($collection, $offset, $length)
         };
-        $segment = $reversed && ! $collection instanceof Range ? array_reverse($segment) : $segment;
+        $segment = match (true) {
+            ! $reversed => $segment,
+            $segment instanceof RangeSlice => $segment->reverse(),
+            default => array_reverse($segment),
+        };
 
         $offsets[$name] = $offset + count($segment);
         $context->setRegister('for', $offsets);
@@ -316,11 +320,15 @@ class ForTag extends TagBlock implements CanBeCompiled, CanBeStreamed, HasParseT
             default => throw new InvalidArgumentException('Invalid integer'),
         };
         $segment = match (true) {
-            $collection instanceof Range => $collection->iterate($offset, $length, $reversed),
+            $collection instanceof Range => $collection->iterate($offset, $length),
             $offset === 0 && $length === null => $collection,
             default => array_slice($collection, $offset, $length)
         };
-        $segment = $reversed && ! $collection instanceof Range ? array_reverse($segment) : $segment;
+        $segment = match (true) {
+            ! $reversed => $segment,
+            $segment instanceof RangeSlice => $segment->reverse(),
+            default => array_reverse($segment),
+        };
 
         $offsets[$name] = $offset + count($segment);
         $context->setRegister('for', $offsets);

@@ -3,7 +3,7 @@
 namespace Keepsuit\Liquid\Nodes;
 
 /**
- * Integers between two inclusive bounds, yielded one at a time.
+ * Integers from one inclusive bound to the other, yielded one at a time.
  *
  * @internal
  *
@@ -12,15 +12,19 @@ namespace Keepsuit\Liquid\Nodes;
 final class RangeSlice implements \Countable, \IteratorAggregate
 {
     public function __construct(
-        public readonly int $first,
-        public readonly int $last,
-        public readonly bool $reversed = false,
+        public readonly int $from,
+        public readonly int $to,
     ) {}
+
+    public function reverse(): self
+    {
+        return new self($this->to, $this->from);
+    }
 
     public function count(): int
     {
         // Range::length() is never negative; max() only proves it to PHPStan.
-        return max(0, (new Range($this->first, $this->last))->length());
+        return max(0, (new Range(min($this->from, $this->to), max($this->from, $this->to)))->length());
     }
 
     /**
@@ -28,17 +32,15 @@ final class RangeSlice implements \Countable, \IteratorAggregate
      */
     public function getIterator(): \Generator
     {
-        [$value, $stop, $step] = $this->reversed ? [$this->last, $this->first, -1] : [$this->first, $this->last, 1];
+        $step = $this->from <= $this->to ? 1 : -1;
 
         // Compare before stepping so PHP_INT_MAX/PHP_INT_MIN bounds never overflow to float.
-        while (true) {
+        for ($value = $this->from; ; $value += $step) {
             yield $value;
 
-            if ($value === $stop) {
+            if ($value === $this->to) {
                 return;
             }
-
-            $value += $step;
         }
     }
 }

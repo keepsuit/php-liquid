@@ -34,11 +34,15 @@ test('range iteration yields the same values as slices', function (int $start, i
         foreach ([null, PHP_INT_MIN, -5, -1, 0, 1, 4, PHP_INT_MAX] as $length) {
             $slice = $range->slice($offset, $length);
             $segment = $range->iterate($offset, $length);
-            $reversed = $range->iterate($offset, $length, true);
+            $values = $segment === [] ? [] : iterator_to_array($segment, false);
 
-            expect($segment === [] ? [] : iterator_to_array($segment, false))->toBe($slice)
-                ->and($reversed === [] ? [] : iterator_to_array($reversed, false))->toBe(array_reverse($slice))
+            expect($values)->toBe($slice)
                 ->and(count($segment))->toBe(count($slice));
+
+            if ($segment instanceof RangeSlice) {
+                expect(iterator_to_array($segment->reverse(), false))->toBe(array_reverse($slice))
+                    ->and(count($segment->reverse()))->toBe(count($slice));
+            }
         }
     }
 })->with([
@@ -50,10 +54,10 @@ test('only large range selections are iterated lazily', function () {
     $range = new Range(1, 5000);
 
     expect($range->iterate(0))->toBeInstanceOf(RangeSlice::class)
-        ->and($range->iterate(0, 10))->toBe(range(1, 10))
-        ->and($range->iterate(0, 10, true))->toBe(range(10, 1));
+        ->and($range->iterate(0, 10))->toBe(range(1, 10));
 });
 
 test('range slices saturate their count at PHP_INT_MAX', function () {
-    expect(count(new RangeSlice(PHP_INT_MIN, PHP_INT_MAX)))->toBe(PHP_INT_MAX);
+    expect(count(new RangeSlice(PHP_INT_MIN, PHP_INT_MAX)))->toBe(PHP_INT_MAX)
+        ->and(count(new RangeSlice(PHP_INT_MAX, PHP_INT_MIN)))->toBe(PHP_INT_MAX);
 });

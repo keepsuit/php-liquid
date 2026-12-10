@@ -45,7 +45,7 @@ class Range extends Node implements \IteratorAggregate
      *
      * @return RangeSlice|list<int>
      */
-    public function iterate(int $offset, ?int $length = null, bool $reversed = false): RangeSlice|array
+    public function iterate(int $offset, ?int $length = null): RangeSlice|array
     {
         $bounds = $this->sliceBounds($offset, $length);
 
@@ -56,10 +56,10 @@ class Range extends Node implements \IteratorAggregate
         [$first, $last] = $bounds;
         // Small selections iterate faster as plain arrays than through a generator.
         if ($last - $first < 1024) {
-            return $reversed ? range($last, $first) : range($first, $last);
+            return range($first, $last);
         }
 
-        return new RangeSlice($first, $last, $reversed);
+        return new RangeSlice($first, $last);
     }
 
     /**
