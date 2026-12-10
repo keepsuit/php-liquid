@@ -13,10 +13,7 @@ permissions:
 
 env:
   REQUIRED_PHP_EXTENSIONS: dom, curl, libxml, mbstring, zip, pcntl, pdo, sqlite, pdo_sqlite, bcmath, soap, intl, gd, exif, iconv, imagick, fileinfo
-  # TemplateCacheBench's var-export subjects segfault on CI for PHP 8.4/8.5. Exclude them on
-  # every version, not just those two: a benchmark set that varies per PHP version makes
-  # the per-version comparison summaries incomparable with each other. Local runs are
-  # unfiltered, so the benchmarks still exist — they just do not gate PRs.
+  # TemplateCacheBench's var-export subjects segfault on CI for PHP 8.4/8.5; local runs keep them.
   PHPBENCH_FILTER: '^(?!.*TemplateCacheBench::bench(Build|LoadAndRender)VarExporter$).*'
   PHPBENCH_MAX_REG: '5'
 
@@ -26,7 +23,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        php: ['8.4', '8.5', '8.6']
+        # Informational only: wall-clock timings on shared runners are too noisy to gate PRs; Tally does that.
+        php: ['8.5']
     name: PHPBench (PHP ${{ matrix.php }})
 
     steps:
@@ -79,6 +77,7 @@ jobs:
 
           vendor/bin/phpbench run \
             --group=default \
+            --group=cache \
             --filter="$PHPBENCH_FILTER" \
             --progress=none \
             --warmup=1 \
@@ -93,6 +92,7 @@ jobs:
 
           vendor/bin/phpbench run \
             --group=default \
+            --group=cache \
             --filter="$PHPBENCH_FILTER" \
             --progress=none \
             --warmup=1 \
@@ -171,7 +171,3 @@ jobs:
                 body,
               });
             }
-
-      - name: Enforce comparison failures
-        if: always() && steps.compare.outputs.exit_code != '0'
-        run: exit 1

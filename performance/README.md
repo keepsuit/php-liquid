@@ -7,7 +7,9 @@ Two tools, two jobs:
   the same numbers on every run. It answers *"did this PR add work?"*.
 - **PHPBench** measures wall-clock time locally. It answers *"is it actually
   faster?"*, which counts cannot: allocations, cache misses and file I/O cost time
-  that instructions do not show.
+  that instructions do not show. On pull requests, `phpbench.yml` also posts a
+  `ThemeBench` and `TemplateCacheBench` comparison on PHP 8.5, for information
+  only: shared runners are too noisy for wall-clock times to gate.
 
 | Benchmark | Tally (CI) | PHPBench (local) |
 | --- | --- | --- |
