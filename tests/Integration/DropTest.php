@@ -1,5 +1,7 @@
 <?php
 
+use Keepsuit\Liquid\Attributes\Hidden;
+use Keepsuit\Liquid\Drop;
 use Keepsuit\Liquid\Environment;
 use Keepsuit\Liquid\Render\RenderContext;
 use Keepsuit\Liquid\Tests\Stubs\CachableDrop;
@@ -102,6 +104,25 @@ describe('rendering with template backends', function () {
 
     test('null value access', function (bool $compiled) {
         expect(renderTemplate('{{ product[value] }}', ['product' => new ProductDrop, 'value' => null], compiled: $compiled))->toBe('');
+    });
+
+    test('hidden public properties are not accessible', function (bool $compiled) {
+        $drop = new class extends Drop
+        {
+            public string $visible = 'visible';
+
+            #[Hidden]
+            public string $secret = 'secret';
+
+            #[Hidden]
+            public string $secretValue = 'secret';
+        };
+
+        expect(renderTemplate(
+            '{{ d.visible }}|{{ d.secret }}|{{ d["secret"] }}|{{ d.secret_value }}|{{ d.secretValue }}|{{ list | map: "secret" | join }}',
+            ['d' => $drop, 'list' => [$drop]],
+            compiled: $compiled,
+        ))->toBe('visible|||||');
     });
 
     test('default to string on drops', function (bool $compiled) {
