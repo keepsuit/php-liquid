@@ -2,6 +2,40 @@
 
 All notable changes to `liquid` will be documented in this file.
 
+## v0.14.0 - 2026-12-10
+
+### Changed
+
+- Align with Shopify Liquid 5.14: `for` and `tablerow` iterate large integer ranges lazily, so a loop
+  like `{% for i in (1..1000000000) %}` no longer allocates the whole range before the render score
+  limit can stop it. Selections of up to 65536 values still iterate as plain arrays. (#105)
+
+### Fixed
+
+- The `slice` filter on a range charges the render score before materializing the selection, instead of
+  exhausting PHP's memory limit on huge ranges. (#105)
+- The `slice` filter on a range selects values at offsets near `PHP_INT_MAX` and `PHP_INT_MIN`
+  (e.g. `{{ (0..n) | slice: n }}` with `n = PHP_INT_MAX`), which previously returned an empty result. (#105)
+- `offset:continue` after a loop whose offset would exceed `PHP_INT_MAX` no longer fails with an
+  internal error. (#105)
+
+### Breaking changes
+
+- `Range::slice()` returns `RangeSlice|list<int>` instead of `list<int>`: selections larger than 65536
+  values are returned as a lazy `Nodes\RangeSlice`.
+  - Callers that need an array should use `iterator_to_array($range->slice($offset, $length), false)`.
+  
+- The protected `ForTag::renderSegment()` and `ForTag::streamSegment()` accept `array|RangeSlice`
+  instead of `array`, and `ForTag::collectionSegmentFor()` may return a `RangeSlice` for native ranges.
+  - Subclasses overriding these methods must widen the parameter type to `array|RangeSlice`.
+  - Subclasses applying `array_*` functions to the segment should convert it with
+    `iterator_to_array($segment, false)` first.
+  
+- The `slice` filter on a range adds one render score point per selected value, like the other array
+  filters. Templates close to `renderScoreLimit` may now reach it.
+- Without a `renderScoreLimit`, a loop over a huge range now runs to completion instead of failing on
+  allocation. Set a render score limit when rendering untrusted templates.
+
 ## v0.13.0 - 2026-11-02
 
 ### Added
@@ -15,6 +49,7 @@ All notable changes to `liquid` will be documented in this file.
 - `Keepsuit\Liquid\Template` is now an interface. Use `ParsedTemplate` for the concrete
   parsed template class; `AbstractTemplate` is the shared base class. Serialized caches
   containing the old `Template` class become cache misses.
+  
   - Replace `new Template($document)` with `new ParsedTemplate($document)`.
   - `$template->root` is only available on `ParsedTemplate`; type hints on `Template` keep working.
   - Stale serialized entries are reparsed and overwritten on first use; clear the cache on deploy
@@ -22,6 +57,7 @@ All notable changes to `liquid` will be documented in this file.
   
 - Remove the protected `renderOutput` method from `Nodes\Variable` and the protected
   `undefined` and `walkLookups` methods from `Nodes\VariableLookup`.
+  
   - Replace `$this->renderOutput($output)` with `Variable::renderEvaluated($context, $output)`.
   - Subclasses of `VariableLookup` should override `evaluate()` or call
     `VariableLookup::evaluateParts($context, $name, $lookups)`, which resolves the lookup chain
@@ -31,43 +67,54 @@ All notable changes to `liquid` will be documented in this file.
   `compile()` and `export()` methods. `Condition` adds the public `compileExpression()` and
   static `compare()` methods. Subclasses that already declare these methods with a different
   signature must be updated.
+  
   - Rename unrelated `compile()`/`export()` methods, or match the signatures
     `compile(CompilerContext $context): void` and `export(CompilerContext $context): ?string`.
   
 - Interpreted `BodyNode::stream()` now yields chunks of custom `CanBeStreamed` nodes without
   buffering, so stream chunk boundaries may change. The concatenated output is unchanged.
+  
   - Code that inspects individual chunks should concatenate them instead.
   
 - Align float output and string conversions with Shopify Liquid 5.13: integral floats
   retain `.0`, full float precision is preserved, and scientific notation follows Ruby.
   Prices and output snapshots may change.
+  
   - `{{ 3.0 }}` and `{{ 2 | times: 1.0 }}` now render `3.0` and `2.0` instead of `3` and `2`.
     Apply `round` or a money filter where an integral output is expected.
   
 - `plus`, `minus`, `times`, `divided_by`, `modulo` and `sum` compute with decimal arithmetic like
   Shopify (`{{ 0.1 | plus: 0.2 }}` renders `0.3`). Adds the `brick/math` dependency.
+  
 - Align `tablerow` HTML whitespace with Shopify: adjacent cells, newlines between rows,
   and a final newline after `</tr>`. Remove reliance on platform-specific line endings.
+  
 - Preserve whitespace inside `raw` bodies when their delimiters use whitespace control;
   the markers continue to trim surrounding text. Environment options remain independent.
+  
 - Reject incomplete `if`/`elsif`/`unless` conditions, empty tags, duplicate `for` `else`
   sections, and missing filter arguments with `SyntaxException` during parsing. Templates
   previously accepted with these syntax errors must be corrected. Parsing remains strict
   independently of render options; existing strict2-aligned syntax restrictions are unchanged.
+  
 - `ParseContext::parse()` and `Environment::parseString()` now return `ParsedTemplate` instead of `Template`.
+  
   - Custom overrides of these methods must declare a compatible `ParsedTemplate` return type.
   
 - `Range::getIterator()` now declares `\Traversable` instead of `\ArrayIterator`.
+  
   - Callers relying on `ArrayIterator` methods should wrap the result with `iterator_to_array()`.
   
 - A variable defined in an inner scope shadows outer variables with the same name even when it
   lacks the looked-up key, like Shopify Liquid. Previously the lookup fell back to the outer
   variable (e.g. `{% for x in list %}{{ x.k }}{% endfor %}` read `k` from an outer `x`).
+  
   - `RenderContext::findVariables()` is removed.
   
 - `RenderContext::set()` with a dotted key (e.g. `product.collections`) overrides only that path
   for the current scope: the root keeps its own value, so its other keys stay readable. Previously
   it created a partial array for the root and relied on the outer-scope fallback.
+  
   - `{{ product }}` inside the scope now renders the original value instead of the partial array.
   - The override does not apply to an inner variable that shadows the root (e.g. a `for` loop
     variable with the same name).
@@ -75,6 +122,7 @@ All notable changes to `liquid` will be documented in this file.
 - `size`, `first` and `last` resolve as pseudo-properties only with dot notation, like Shopify
   Liquid: `a["size"]` is a plain key lookup (empty, or an undefined variable error in strict mode,
   unless `a` has a `size` key).
+  
   - Replace `a["size"]`, `a["first"]` and `a["last"]` with `a.size`, `a.first` and `a.last`.
   
 
@@ -83,29 +131,39 @@ All notable changes to `liquid` will be documented in this file.
 - `render` with a dotted partial name (e.g. `render "snippets.card"`) no longer defines a
   `snippets` variable in the partial: the variable named after the partial is a literal key,
   like Shopify Liquid.
+  
 - Deeply nested expressions (e.g. `{{ a[a[a[…]]] }}`) throw `StackLevelException` at parse time
   instead of overflowing the stack and crashing the PHP process.
+  
 - Empty block bodies (e.g. `{% for i in (1..1000000) %}{% endfor %}`) count toward the render
   score, so `renderScoreLimit` can no longer be bypassed with empty loops.
+  
 - `size`, `first`, `last` and `slice` on a range no longer materialize it.
+  
 - Array filters (`join`, `sum`, `map`, `sort`, `reverse`, …) charge one render score point per
   item, so `renderScoreLimit` stops `{{ (1..10000000) | sum }}` before the range is materialized.
+  
   - Templates applying array filters to large collections reach existing render score limits
     sooner; raise them if needed.
   
 - Render score increments that would overflow `PHP_INT_MAX` reach the limit instead of failing
   with a `TypeError`.
+  
 - Name caches used to resolve drop members and snake/camel/studly conversions are bounded, so
   long-running workers no longer retain every distinct lookup name (e.g. `{{ drop[key] }}` with
   dynamic keys).
+  
 - `FilesystemTemplatesCache` no longer fails when another process creates the cache directory
   concurrently, and throws a `RuntimeException` when the directory cannot be created.
+  
 - `ResourceLimits` rejects negative limits with an `InvalidArgumentException`; previously every
   render failed immediately with a `ResourceLimitException`.
+  
 - `CompiledTemplatesCache` artifacts persist the `partials` and `outputs` collected while parsing,
   like the other caches. Outputs that cannot be serialized (closures, resources) throw a
   `RuntimeException` from `CompiledTemplatesCache::set()` instead of being dropped.
   Artifacts compiled before this change keep working with empty state until recompiled.
+  
 
 ### Notes
 
@@ -161,7 +219,7 @@ All notable changes to `liquid` will be documented in this file.
 
 ### What's Changed
 
-* Speed up lexer: ~2x faster tokenization, ~1.5x faster parsing by @cappuc in https://github.com/keepsuit/php-liquid/pull/65
+* Speed up lexer: \~2x faster tokenization, \~1.5x faster parsing by @cappuc in https://github.com/keepsuit/php-liquid/pull/65
 * Improved parsing by 10% and rendering by 15% by @cappuc in https://github.com/keepsuit/php-liquid/pull/68
 * Optimize render and stream hot paths by @cappuc in https://github.com/keepsuit/php-liquid/pull/69
 * Support comment blocks inside liquid tags by @cappuc in https://github.com/keepsuit/php-liquid/pull/71
@@ -169,7 +227,7 @@ All notable changes to `liquid` will be documented in this file.
 * Add PR-vs-base PHPBench workflow with automated benchmark diff comments by @cappuc with @Copilot in https://github.com/keepsuit/php-liquid/pull/63
 * Improve PHPBench comparison reporting by @cappuc in https://github.com/keepsuit/php-liquid/pull/66
 * Revamp benchmark suite with storefront workloads and guarded comparisons by @cappuc in https://github.com/keepsuit/php-liquid/pull/70
-* Bump actions/github-script from 8 to 9 by @dependabot[bot] in https://github.com/keepsuit/php-liquid/pull/73
+* Bump actions/github-script from 8 to 9 by @dependabot\[bot\] in https://github.com/keepsuit/php-liquid/pull/73
 
 **Full Changelog**: https://github.com/keepsuit/php-liquid/compare/v0.11.0...v0.12.0
 
@@ -177,8 +235,8 @@ All notable changes to `liquid` will be documented in this file.
 
 ### What's Changed
 
-* Bump actions/checkout from 6 to 7 by @dependabot[bot] in https://github.com/keepsuit/php-liquid/pull/60
-* Bump actions/cache from 5 to 6 by @dependabot[bot] in https://github.com/keepsuit/php-liquid/pull/61
+* Bump actions/checkout from 6 to 7 by @dependabot\[bot\] in https://github.com/keepsuit/php-liquid/pull/60
+* Bump actions/cache from 5 to 6 by @dependabot\[bot\] in https://github.com/keepsuit/php-liquid/pull/61
 * Add Shopify Liquid v5.13 compatibility by @cappuc in https://github.com/keepsuit/php-liquid/pull/62
 
 **Full Changelog**: https://github.com/keepsuit/php-liquid/compare/v0.10.0...v0.11.0
@@ -187,10 +245,10 @@ All notable changes to `liquid` will be documented in this file.
 
 ### What's Changed
 
-* Bump actions/cache from 4 to 5 by @dependabot[bot] in https://github.com/keepsuit/php-liquid/pull/54
-* Bump dependabot/fetch-metadata from 2.4.0 to 2.5.0 by @dependabot[bot] in https://github.com/keepsuit/php-liquid/pull/55
-* Bump dependabot/fetch-metadata from 2.5.0 to 3.0.0 by @dependabot[bot] in https://github.com/keepsuit/php-liquid/pull/57
-* Bump dependabot/fetch-metadata from 3.0.0 to 3.1.0 by @dependabot[bot] in https://github.com/keepsuit/php-liquid/pull/58
+* Bump actions/cache from 4 to 5 by @dependabot\[bot\] in https://github.com/keepsuit/php-liquid/pull/54
+* Bump dependabot/fetch-metadata from 2.4.0 to 2.5.0 by @dependabot\[bot\] in https://github.com/keepsuit/php-liquid/pull/55
+* Bump dependabot/fetch-metadata from 2.5.0 to 3.0.0 by @dependabot\[bot\] in https://github.com/keepsuit/php-liquid/pull/57
+* Bump dependabot/fetch-metadata from 3.0.0 to 3.1.0 by @dependabot\[bot\] in https://github.com/keepsuit/php-liquid/pull/58
 * Add Shopify Liquid 5.12 compatibility and stricter parsing by @cappuc in https://github.com/keepsuit/php-liquid/pull/59
 
 **Full Changelog**: https://github.com/keepsuit/php-liquid/compare/v0.9.1...v0.10.0
