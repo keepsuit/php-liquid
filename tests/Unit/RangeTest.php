@@ -33,12 +33,12 @@ test('range slices match array slices including negative offsets and lengths', f
         }
     }
 })->with([
-    [-4, 4], [7, 3], [-2000, 2000],
+    [-4, 4], [7, 3], [-40000, 40000],
     [PHP_INT_MIN, PHP_INT_MIN + 5], [PHP_INT_MAX - 5, PHP_INT_MAX],
 ]);
 
 test('only large range slices are lazy', function () {
-    $range = new Range(1, 5000);
+    $range = new Range(1, 100000);
 
     expect($range->slice(0))->toBeInstanceOf(RangeSlice::class)
         ->and($range->slice(0, 10))->toBe(range(1, 10));

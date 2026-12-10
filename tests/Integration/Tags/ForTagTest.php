@@ -52,6 +52,13 @@ describe('rendering with template backends', function () {
         expect(implode('', iterator_to_array(streamTemplate($source, staticData: ['n' => PHP_INT_MAX], compiled: $compiled))))->toBe($expected);
     });
 
+    test('continuing past PHP_INT_MAX saturates the offset', function (bool $compiled) {
+        $source = '{% for i in (0..n) offset:1 %}{% break %}{% endfor %}'
+            .'{% for i in (0..n) offset:continue %}{{ i }}{% break %}{% endfor %}';
+
+        assertTemplateResult((string) PHP_INT_MAX, $source, staticData: ['n' => PHP_INT_MAX], compiled: $compiled);
+    });
+
     test('unbounded ranges are stopped by the render score limit', function (bool $compiled) {
         $factory = EnvironmentFactory::new()->setResourceLimits(new ResourceLimits(renderScoreLimit: 100));
 

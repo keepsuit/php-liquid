@@ -267,21 +267,8 @@ class ForTag extends TagBlock implements CanBeCompiled, CanBeStreamed, HasParseT
             is_numeric($limitValue) => (int) $limitValue,
             default => throw new InvalidArgumentException('Invalid integer'),
         };
-        $segment = match (true) {
-            $collection instanceof Range => $collection->slice($offset, $length),
-            $offset === 0 && $length === null => $collection,
-            default => array_slice($collection, $offset, $length)
-        };
-        $segment = match (true) {
-            ! $reversed => $segment,
-            $segment instanceof RangeSlice => $segment->reverse(),
-            default => array_reverse($segment),
-        };
 
-        $offsets[$name] = $offset + count($segment);
-        $context->setRegister('for', $offsets);
-
-        return $segment;
+        return self::selectSegment($context, $collection, $offset, $length, $reversed, $name, $offsets);
     }
 
     /**
@@ -319,21 +306,33 @@ class ForTag extends TagBlock implements CanBeCompiled, CanBeStreamed, HasParseT
             is_numeric($limitValue) => (int) $limitValue,
             default => throw new InvalidArgumentException('Invalid integer'),
         };
+
+        return self::selectSegment($context, $collection, $offset, $length, $reversed, $name, $offsets);
+    }
+
+    /**
+     * @param  array<mixed>|Range  $collection
+     * @param  array<mixed>  $offsets
+     * @return array<mixed>|RangeSlice
+     */
+    private static function selectSegment(RenderContext $context, array|Range $collection, int $offset, ?int $length, bool $reversed, string $name, array $offsets): array|RangeSlice
+    {
         $segment = match (true) {
             $collection instanceof Range => $collection->slice($offset, $length),
             $offset === 0 && $length === null => $collection,
             default => array_slice($collection, $offset, $length)
         };
-        $segment = match (true) {
+
+        $count = count($segment);
+        // ponytail: saturates, so continuing a range of more than PHP_INT_MAX values repeats its last value.
+        $offsets[$name] = $offset > PHP_INT_MAX - $count ? PHP_INT_MAX : $offset + $count;
+        $context->setRegister('for', $offsets);
+
+        return match (true) {
             ! $reversed => $segment,
             $segment instanceof RangeSlice => $segment->reverse(),
             default => array_reverse($segment),
         };
-
-        $offsets[$name] = $offset + count($segment);
-        $context->setRegister('for', $offsets);
-
-        return $segment;
     }
 
     protected function renderSegment(RenderContext $context, array|RangeSlice $segment): string

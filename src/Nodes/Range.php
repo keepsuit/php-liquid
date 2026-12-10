@@ -59,8 +59,8 @@ class Range extends Node implements \IteratorAggregate
             return [];
         }
 
-        // Small selections iterate faster as plain arrays than through a generator.
-        if ($last - $first < 1024) {
+        // Up to 64Ki values (~1 MB) iterate faster as a plain array than through a generator.
+        if ($last - $first < 65536) {
             return range($first, $last);
         }
 
