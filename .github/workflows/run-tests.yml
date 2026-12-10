@@ -51,3 +51,31 @@ jobs:
 
       - name: Execute tests
         run: vendor/bin/pest
+
+  phpstan:
+    runs-on: ubuntu-latest
+
+    name: PHPStan
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: ${{ env.REQUIRED_PHP_EXTENSIONS }}
+          coverage: none
+
+      - name: "Cache composer dependencies"
+        uses: actions/cache@v6
+        with:
+          path: ~/.composer/cache
+          key: php-8.4-composer-ubuntu-latest-prefer-stable
+
+      - name: Install dependencies
+        run: composer update --prefer-stable --prefer-dist --no-interaction
+
+      - name: Run PHPStan
+        run: vendor/bin/phpstan analyse --no-progress --error-format=github --memory-limit=1G
