@@ -40,16 +40,26 @@ class Range extends Node implements \IteratorAggregate
     }
 
     /**
-     * Like slice(), but yields the selected values lazily so loops never allocate the range.
+     * Like slice(), but large selections are yielded lazily so loops never allocate the range.
      * An empty selection stays [] because compiled templates test segments against it.
      *
-     * @return RangeSlice|array{}
+     * @return RangeSlice|list<int>
      */
     public function iterate(int $offset, ?int $length = null, bool $reversed = false): RangeSlice|array
     {
         $bounds = $this->sliceBounds($offset, $length);
 
-        return $bounds === null ? [] : new RangeSlice($bounds[0], $bounds[1], $reversed);
+        if ($bounds === null) {
+            return [];
+        }
+
+        [$first, $last] = $bounds;
+        // Small selections iterate faster as plain arrays than through a generator.
+        if ($last - $first < 1024) {
+            return $reversed ? range($last, $first) : range($first, $last);
+        }
+
+        return new RangeSlice($first, $last, $reversed);
     }
 
     /**

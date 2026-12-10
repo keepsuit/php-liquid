@@ -272,7 +272,7 @@ class ForTag extends TagBlock implements CanBeCompiled, CanBeStreamed, HasParseT
             $offset === 0 && $length === null => $collection,
             default => array_slice($collection, $offset, $length)
         };
-        $segment = $reversed && is_array($segment) ? array_reverse($segment) : $segment;
+        $segment = $reversed && ! $collection instanceof Range ? array_reverse($segment) : $segment;
 
         $offsets[$name] = $offset + count($segment);
         $context->setRegister('for', $offsets);
@@ -320,7 +320,7 @@ class ForTag extends TagBlock implements CanBeCompiled, CanBeStreamed, HasParseT
             $offset === 0 && $length === null => $collection,
             default => array_slice($collection, $offset, $length)
         };
-        $segment = $reversed && is_array($segment) ? array_reverse($segment) : $segment;
+        $segment = $reversed && ! $collection instanceof Range ? array_reverse($segment) : $segment;
 
         $offsets[$name] = $offset + count($segment);
         $context->setRegister('for', $offsets);
