@@ -268,7 +268,7 @@ class ForTag extends TagBlock implements CanBeCompiled, CanBeStreamed, HasParseT
             default => throw new InvalidArgumentException('Invalid integer'),
         };
         $segment = match (true) {
-            $collection instanceof Range => $collection->iterate($offset, $length),
+            $collection instanceof Range => $collection->slice($offset, $length),
             $offset === 0 && $length === null => $collection,
             default => array_slice($collection, $offset, $length)
         };
@@ -320,7 +320,7 @@ class ForTag extends TagBlock implements CanBeCompiled, CanBeStreamed, HasParseT
             default => throw new InvalidArgumentException('Invalid integer'),
         };
         $segment = match (true) {
-            $collection instanceof Range => $collection->iterate($offset, $length),
+            $collection instanceof Range => $collection->slice($offset, $length),
             $offset === 0 && $length === null => $collection,
             default => array_slice($collection, $offset, $length)
         };

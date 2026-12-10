@@ -28,50 +28,20 @@ class Range extends Node implements \IteratorAggregate
     }
 
     /**
-     * Apply array_slice semantics before allocating the selected values.
-     *
-     * @return list<int>
-     */
-    public function slice(int $offset, ?int $length = null): array
-    {
-        return iterator_to_array($this->iterate($offset, $length), false);
-    }
-
-    /**
-     * Like slice(), but large selections are yielded lazily so loops never allocate the range.
-     * An empty selection stays [] because compiled templates test segments against it.
+     * Apply array_slice semantics without allocating the range. Large selections are
+     * yielded lazily; an empty one stays [] because compiled templates test segments against it.
      *
      * @return RangeSlice|list<int>
      */
-    public function iterate(int $offset, ?int $length = null): RangeSlice|array
-    {
-        $bounds = $this->sliceBounds($offset, $length);
-
-        if ($bounds === null) {
-            return [];
-        }
-
-        [$first, $last] = $bounds;
-        // Small selections iterate faster as plain arrays than through a generator.
-        if ($last - $first < 1024) {
-            return range($first, $last);
-        }
-
-        return new RangeSlice($first, $last);
-    }
-
-    /**
-     * @return array{int, int}|null
-     */
-    private function sliceBounds(int $offset, ?int $length): ?array
+    public function slice(int $offset, ?int $length = null): RangeSlice|array
     {
         if ($this->start > $this->end || $length === 0) {
-            return null;
+            return [];
         }
 
         if ($offset >= 0) {
             if ($this->start > PHP_INT_MAX - $offset) {
-                return null;
+                return [];
             }
             $first = $this->start + $offset;
         } else {
@@ -91,12 +61,21 @@ class Range extends Node implements \IteratorAggregate
         } elseif ($length !== null) {
             $distance = -($length + 1);
             if ($last <= PHP_INT_MIN + $distance) {
-                return null;
+                return [];
             }
             $last = $last - $distance - 1;
         }
 
-        return $first > $last ? null : [$first, $last];
+        if ($first > $last) {
+            return [];
+        }
+
+        // Small selections iterate faster as plain arrays than through a generator.
+        if ($last - $first < 1024) {
+            return range($first, $last);
+        }
+
+        return new RangeSlice($first, $last);
     }
 
     /**

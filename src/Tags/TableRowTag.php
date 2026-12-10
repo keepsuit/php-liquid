@@ -136,7 +136,7 @@ class TableRowTag extends TagBlock
         }
 
         $collection = match (true) {
-            $collection instanceof Range => $collection->iterate($offset, $length),
+            $collection instanceof Range => $collection->slice($offset, $length),
             $offset === 0 && $length === null => $collection,
             default => array_slice($collection, $offset, $length)
         };

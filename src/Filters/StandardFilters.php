@@ -627,7 +627,7 @@ class StandardFilters extends FiltersProvider
                 return [];
             }
 
-            $segment = $input->iterate($start, $length);
+            $segment = $input->slice($start, $length);
             $this->filterSupport()->chargeIteration($segment);
 
             return iterator_to_array($segment, false);
