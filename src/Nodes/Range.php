@@ -39,34 +39,23 @@ class Range extends Node implements \IteratorAggregate
             return [];
         }
 
-        if ($offset >= 0) {
-            if ($this->start > PHP_INT_MAX - $offset) {
-                return [];
-            }
-            $first = $this->start + $offset;
-        } else {
-            // -(PHP_INT_MIN + 1) is representable, unlike -PHP_INT_MIN.
-            $distance = -($offset + 1);
-            $first = $this->end < PHP_INT_MIN + $distance
-                ? $this->start
-                : max($this->start, $this->end - $distance);
+        // Each sum is checked against PHP_INT_MIN/MAX first, so bounds never overflow to float.
+        if ($offset >= 0 && $this->start > PHP_INT_MAX - $offset) {
+            return [];
         }
+        $first = match (true) {
+            $offset >= 0 => $this->start + $offset,
+            $this->end < PHP_INT_MIN - ($offset + 1) => $this->start,
+            default => max($this->start, $this->end + ($offset + 1)),
+        };
+        $last = match (true) {
+            $length === null => $this->end,
+            $length > 0 => $first > PHP_INT_MAX - ($length - 1) ? $this->end : min($this->end, $first + ($length - 1)),
+            $this->end < PHP_INT_MIN - $length => null,
+            default => $this->end + $length,
+        };
 
-        $last = $this->end;
-        if ($length !== null && $length > 0) {
-            $distance = $length - 1;
-            if ($first <= PHP_INT_MAX - $distance) {
-                $last = min($last, $first + $distance);
-            }
-        } elseif ($length !== null) {
-            $distance = -($length + 1);
-            if ($last <= PHP_INT_MIN + $distance) {
-                return [];
-            }
-            $last = $last - $distance - 1;
-        }
-
-        if ($first > $last) {
+        if ($last === null || $first > $last) {
             return [];
         }
 
