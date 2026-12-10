@@ -34,9 +34,7 @@ class Range extends Node implements \IteratorAggregate
      */
     public function slice(int $offset, ?int $length = null): array
     {
-        $bounds = $this->sliceBounds($offset, $length);
-
-        return $bounds === null ? [] : range($bounds[0], $bounds[1]);
+        return iterator_to_array($this->iterate($offset, $length), false);
     }
 
     /**

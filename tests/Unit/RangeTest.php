@@ -27,12 +27,12 @@ test('range slices handle intervals whose full length exceeds PHP_INT_MAX', func
         ->and($range->slice(PHP_INT_MAX, PHP_INT_MIN))->toBe([-1]);
 });
 
-test('range iteration yields the same values as slices', function (int $start, int $end) {
+test('range iteration matches array slices', function (int $start, int $end) {
     $range = new Range($start, $end);
 
     foreach ([PHP_INT_MIN, -12, -1, 0, 1, 4, 12, PHP_INT_MAX] as $offset) {
         foreach ([null, PHP_INT_MIN, -5, -1, 0, 1, 4, PHP_INT_MAX] as $length) {
-            $slice = $range->slice($offset, $length);
+            $slice = array_slice($range->toArray(), $offset, $length);
             $segment = $range->iterate($offset, $length);
             $values = $segment === [] ? [] : iterator_to_array($segment, false);
 

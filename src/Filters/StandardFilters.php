@@ -623,8 +623,14 @@ class StandardFilters extends FiltersProvider
 
         if (self::isNativeRange($input)) {
             $count = $input->length();
+            if ($start < -$count || $start >= $count || $length <= 0) {
+                return [];
+            }
 
-            return $start < -$count || $start >= $count || $length <= 0 ? [] : $input->slice($start, $length);
+            $segment = $input->iterate($start, $length);
+            $this->filterSupport()->chargeIteration($segment);
+
+            return iterator_to_array($segment, false);
         }
 
         if (is_iterable($input) && ! is_array($input)) {

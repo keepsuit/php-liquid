@@ -193,6 +193,13 @@ describe('rendering with template backends', function () {
         assertTemplateResult('|', '{{ (1..3) | slice: -4 }}|{{ (1..3) | slice: 3 }}', compiled: $compiled);
     });
 
+    test('slice charges the render score before materializing a range', function (bool $compiled) {
+        $template = parseTemplate('{{ (1..y) | slice: 0, y | size }}', compiled: $compiled);
+        $context = new RenderContext(staticData: ['y' => PHP_INT_MAX], resourceLimits: new ResourceLimits(renderScoreLimit: 1000));
+
+        expect(fn () => $template->render($context))->toThrow(ResourceLimitException::class);
+    });
+
     test('array filters charge the render score for each item', function (bool $compiled, string $filter) {
         $template = parseTemplate('{{ (1..3000000) | '.$filter.' }}', compiled: $compiled);
         $context = new RenderContext(resourceLimits: new ResourceLimits(renderScoreLimit: 1000));
