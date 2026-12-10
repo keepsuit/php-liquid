@@ -1,9 +1,12 @@
 <?php
 
+use Keepsuit\Liquid\EnvironmentFactory;
 use Keepsuit\Liquid\Exceptions\InvalidArgumentException;
+use Keepsuit\Liquid\Exceptions\ResourceLimitException;
 use Keepsuit\Liquid\Exceptions\SyntaxException;
 use Keepsuit\Liquid\Render\RenderContext;
 use Keepsuit\Liquid\Render\RenderContextOptions;
+use Keepsuit\Liquid\Render\ResourceLimits;
 use Keepsuit\Liquid\Tests\Stubs\ErrorDrop;
 use Keepsuit\Liquid\Tests\Stubs\LoaderDrop;
 use Keepsuit\Liquid\Tests\Stubs\ThingWithValue;
@@ -38,6 +41,29 @@ describe('rendering with template backends', function () {
 
         assertTemplateResult('5,4,3,6,7,999999999,', $source, compiled: $compiled);
         expect(implode('', iterator_to_array(streamTemplate($source, compiled: $compiled))))->toBe('5,4,3,6,7,999999999,');
+    });
+
+    test('unbounded ranges are iterated lazily', function (bool $compiled) {
+        $source = '{% for i in (1..n) %}{{ forloop.length }}:{{ i }}{% break %}{% endfor %}'
+            .'{% for i in (0..n) reversed %},{{ i }}{% break %}{% endfor %}';
+        $expected = PHP_INT_MAX.':1,'.PHP_INT_MAX;
+
+        assertTemplateResult($expected, $source, staticData: ['n' => PHP_INT_MAX], compiled: $compiled);
+        expect(implode('', iterator_to_array(streamTemplate($source, staticData: ['n' => PHP_INT_MAX], compiled: $compiled))))->toBe($expected);
+    });
+
+    test('continuing past PHP_INT_MAX saturates the offset', function (bool $compiled) {
+        $source = '{% for i in (0..n) offset:1 %}{% break %}{% endfor %}'
+            .'{% for i in (0..n) offset:continue %}{{ i }}{% break %}{% endfor %}';
+
+        assertTemplateResult((string) PHP_INT_MAX, $source, staticData: ['n' => PHP_INT_MAX], compiled: $compiled);
+    });
+
+    test('unbounded ranges are stopped by the render score limit', function (bool $compiled) {
+        $factory = EnvironmentFactory::new()->setResourceLimits(new ResourceLimits(renderScoreLimit: 100));
+
+        expect(fn () => renderTemplate('{% for i in (1..n) %}{% endfor %}', staticData: ['n' => PHP_INT_MAX], factory: $factory, compiled: $compiled))
+            ->toThrow(ResourceLimitException::class);
     });
 
     test('range subclasses retain their iterator and eager evaluation order in for loops', function (bool $compiled) {

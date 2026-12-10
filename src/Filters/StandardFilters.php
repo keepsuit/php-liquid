@@ -9,6 +9,7 @@ use Keepsuit\Liquid\Condition\ConditionOperator;
 use Keepsuit\Liquid\Contracts\AsLiquidValue;
 use Keepsuit\Liquid\Exceptions\InvalidArgumentException;
 use Keepsuit\Liquid\Nodes\Range;
+use Keepsuit\Liquid\Nodes\RangeSlice;
 use Keepsuit\Liquid\Render\RenderContext;
 use Keepsuit\Liquid\Support\DecimalMath;
 use Keepsuit\Liquid\Support\FilterCoercion;
@@ -622,9 +623,13 @@ class StandardFilters extends FiltersProvider
         $length = $length === null || $length === false ? 1 : FilterCoercion::toInteger($length);
 
         if (self::isNativeRange($input)) {
-            $count = $input->length();
+            // Unlike array_slice, a start before the first value selects nothing.
+            $beforeFirst = $start < 0
+                && ($input->end < PHP_INT_MIN - ($start + 1) || $input->end + ($start + 1) < $input->start);
+            $segment = $length <= 0 || $beforeFirst ? [] : $input->slice($start, $length);
+            $this->filterSupport()->chargeIteration($segment);
 
-            return $start < -$count || $start >= $count || $length <= 0 ? [] : $input->slice($start, $length);
+            return $segment instanceof RangeSlice ? range($segment->from, $segment->to) : $segment;
         }
 
         if (is_iterable($input) && ! is_array($input)) {
