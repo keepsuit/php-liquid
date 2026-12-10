@@ -2,6 +2,17 @@
 
 All notable changes to `liquid` will be documented in this file.
 
+## v0.13.1 - 2026-12-10
+
+### Security
+
+- `#[Hidden]` on a public `Drop` property now hides it from templates. Previously variable lookups
+  (`{{ drop.secret }}`, `{{ drop["secret"] }}`) and property filters (`map`, `where`, `sort`, ...)
+  read public properties directly and ignored the attribute, in both parsed and compiled templates.
+  Hidden properties now resolve like any other unknown member of the drop. Backport of the fix
+  released in v0.14.1.
+  ([GHSA-66qm-hr9q-2q24](https://github.com/keepsuit/php-liquid/security/advisories/GHSA-66qm-hr9q-2q24))
+
 ## v0.14.1 - 2026-12-10
 
 ### Security
