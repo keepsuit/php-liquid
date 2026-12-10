@@ -2,6 +2,16 @@
 
 All notable changes to `liquid` will be documented in this file.
 
+## v0.14.1 - 2026-12-10
+
+### Security
+
+- `#[Hidden]` on a public `Drop` property now hides it from templates. Previously variable lookups
+  (`{{ drop.secret }}`, `{{ drop["secret"] }}`) and property filters (`map`, `where`, `sort`, ...)
+  read public properties directly and ignored the attribute, in both parsed and compiled templates.
+  Hidden properties now resolve like any other unknown member of the drop.
+  ([GHSA-66qm-hr9q-2q24](https://github.com/keepsuit/php-liquid/security/advisories/GHSA-66qm-hr9q-2q24))
+
 ## v0.14.0 - 2026-12-10
 
 ### Changed
@@ -23,18 +33,22 @@ All notable changes to `liquid` will be documented in this file.
 
 - `Range::slice()` returns `RangeSlice|list<int>` instead of `list<int>`: selections larger than 65536
   values are returned as a lazy `Nodes\RangeSlice`.
+  
   - Callers that need an array should use `iterator_to_array($range->slice($offset, $length), false)`.
   
 - The protected `ForTag::renderSegment()` and `ForTag::streamSegment()` accept `array|RangeSlice`
   instead of `array`, and `ForTag::collectionSegmentFor()` may return a `RangeSlice` for native ranges.
+  
   - Subclasses overriding these methods must widen the parameter type to `array|RangeSlice`.
   - Subclasses applying `array_*` functions to the segment should convert it with
     `iterator_to_array($segment, false)` first.
   
 - The `slice` filter on a range adds one render score point per selected value, like the other array
   filters. Templates close to `renderScoreLimit` may now reach it.
+  
 - Without a `renderScoreLimit`, a loop over a huge range now runs to completion instead of failing on
   allocation. Set a render score limit when rendering untrusted templates.
+  
 
 ## v0.13.0 - 2026-11-02
 
