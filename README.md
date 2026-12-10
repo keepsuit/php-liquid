@@ -18,7 +18,8 @@ Liquid is a template engine with interesting advantages:
 
 |    PHP Liquid | Shopify Liquid |
 | ------------: | -------------: |
-| v0.11 - v0.12 |          v5.13 |
+|         v0.14 |          v5.14 |
+| v0.11 - v0.13 |          v5.13 |
 |         v0.10 |          v5.12 |
 |          v0.9 |           v5.8 |
 |          v0.8 |           v5.7 |
@@ -441,6 +442,10 @@ $environment = \Keepsuit\Liquid\EnvironmentFactory::new()
 - `cumulativeAssignScoreLimit`: limits total assignment and capture work across a full render tree, including partial renders.
 
 Per-render counters can be reset between renders. Cumulative counters are intended for a full render lifecycle so repeated partial renders can share the same budget.
+
+`for` and `tablerow` iterate large integer ranges lazily, so `{% for i in (1..1000000000) %}` allocates
+nothing up front and each iteration adds to the render score. Without a `renderScoreLimit` such a loop
+runs to completion, so always set one when rendering untrusted templates.
 
 ## Custom tags and filters
 
