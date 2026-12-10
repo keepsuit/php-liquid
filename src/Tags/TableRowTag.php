@@ -9,6 +9,7 @@ use Keepsuit\Liquid\Exceptions\SyntaxException;
 use Keepsuit\Liquid\Interrupts\BreakInterrupt;
 use Keepsuit\Liquid\Nodes\BodyNode;
 use Keepsuit\Liquid\Nodes\Range;
+use Keepsuit\Liquid\Nodes\RangeSlice;
 use Keepsuit\Liquid\Parse\TagParseContext;
 use Keepsuit\Liquid\Parse\TokenType;
 use Keepsuit\Liquid\Render\RenderContext;
@@ -112,7 +113,7 @@ class TableRowTag extends TagBlock
      * @internal
      *
      * @param  array<string,mixed>  $attributes
-     * @return array{array<mixed>,int}|null
+     * @return array{array<mixed>|RangeSlice,int}|null
      */
     public static function prepareRows(RenderContext $context, mixed $expression, array $attributes): ?array
     {
@@ -135,7 +136,7 @@ class TableRowTag extends TagBlock
         }
 
         $collection = match (true) {
-            $collection instanceof Range => $collection->slice($offset, $length),
+            $collection instanceof Range => $collection->iterate($offset, $length),
             $offset === 0 && $length === null => $collection,
             default => array_slice($collection, $offset, $length)
         };

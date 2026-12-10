@@ -1,6 +1,7 @@
 <?php
 
 use Keepsuit\Liquid\Nodes\Range;
+use Keepsuit\Liquid\Nodes\RangeSlice;
 
 test('range slices match array slices including negative offsets and lengths', function (int $start, int $end) {
     $range = new Range($start, $end);
@@ -24,4 +25,27 @@ test('range slices handle intervals whose full length exceeds PHP_INT_MAX', func
         ->and($range->slice(PHP_INT_MIN, 3))->toBe([0, 1, 2])
         ->and($range->slice(-2))->toBe([PHP_INT_MAX - 1, PHP_INT_MAX])
         ->and($range->slice(PHP_INT_MAX, PHP_INT_MIN))->toBe([-1]);
+});
+
+test('range iteration yields the same values as slices', function (int $start, int $end) {
+    $range = new Range($start, $end);
+
+    foreach ([PHP_INT_MIN, -12, -1, 0, 1, 4, 12, PHP_INT_MAX] as $offset) {
+        foreach ([null, PHP_INT_MIN, -5, -1, 0, 1, 4, PHP_INT_MAX] as $length) {
+            $slice = $range->slice($offset, $length);
+            $segment = $range->iterate($offset, $length);
+            $reversed = $range->iterate($offset, $length, true);
+
+            expect($segment === [] ? [] : iterator_to_array($segment, false))->toBe($slice)
+                ->and($reversed === [] ? [] : iterator_to_array($reversed, false))->toBe(array_reverse($slice))
+                ->and(count($segment))->toBe(count($slice));
+        }
+    }
+})->with([
+    [-4, 4], [7, 3],
+    [PHP_INT_MIN, PHP_INT_MIN + 5], [PHP_INT_MAX - 5, PHP_INT_MAX],
+]);
+
+test('range slices saturate their count at PHP_INT_MAX', function () {
+    expect(count(new RangeSlice(PHP_INT_MIN, PHP_INT_MAX)))->toBe(PHP_INT_MAX);
 });

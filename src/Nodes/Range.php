@@ -34,13 +34,36 @@ class Range extends Node implements \IteratorAggregate
      */
     public function slice(int $offset, ?int $length = null): array
     {
+        $bounds = $this->sliceBounds($offset, $length);
+
+        return $bounds === null ? [] : range($bounds[0], $bounds[1]);
+    }
+
+    /**
+     * Like slice(), but yields the selected values lazily so loops never allocate the range.
+     * An empty selection stays [] because compiled templates test segments against it.
+     *
+     * @return RangeSlice|array{}
+     */
+    public function iterate(int $offset, ?int $length = null, bool $reversed = false): RangeSlice|array
+    {
+        $bounds = $this->sliceBounds($offset, $length);
+
+        return $bounds === null ? [] : new RangeSlice($bounds[0], $bounds[1], $reversed);
+    }
+
+    /**
+     * @return array{int, int}|null
+     */
+    private function sliceBounds(int $offset, ?int $length): ?array
+    {
         if ($this->start > $this->end || $length === 0) {
-            return [];
+            return null;
         }
 
         if ($offset >= 0) {
             if ($this->start > PHP_INT_MAX - $offset) {
-                return [];
+                return null;
             }
             $first = $this->start + $offset;
         } else {
@@ -60,12 +83,12 @@ class Range extends Node implements \IteratorAggregate
         } elseif ($length !== null) {
             $distance = -($length + 1);
             if ($last <= PHP_INT_MIN + $distance) {
-                return [];
+                return null;
             }
             $last = $last - $distance - 1;
         }
 
-        return $first > $last ? [] : range($first, $last);
+        return $first > $last ? null : [$first, $last];
     }
 
     /**

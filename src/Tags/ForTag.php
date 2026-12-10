@@ -13,6 +13,7 @@ use Keepsuit\Liquid\Interrupts\BreakInterrupt;
 use Keepsuit\Liquid\Nodes\BodyNode;
 use Keepsuit\Liquid\Nodes\Literal;
 use Keepsuit\Liquid\Nodes\Range;
+use Keepsuit\Liquid\Nodes\RangeSlice;
 use Keepsuit\Liquid\Nodes\VariableLookup;
 use Keepsuit\Liquid\Parse\ExpressionParser;
 use Keepsuit\Liquid\Parse\TagParseContext;
@@ -232,13 +233,13 @@ class ForTag extends TagBlock implements CanBeCompiled, CanBeStreamed, HasParseT
         return in_array($tagName, ['else'], true);
     }
 
-    protected function collectionSegment(RenderContext $context): array
+    protected function collectionSegment(RenderContext $context): array|RangeSlice
     {
         return self::collectionSegmentFor($context, $this->collection, $this->from, $this->limit, $this->reversed, $this->name);
     }
 
     /** @internal */
-    public static function collectionSegmentFor(RenderContext $context, mixed $expression, mixed $from, mixed $limit, bool $reversed, string $name): array
+    public static function collectionSegmentFor(RenderContext $context, mixed $expression, mixed $from, mixed $limit, bool $reversed, string $name): array|RangeSlice
     {
         $offsets = $context->getRegister('for') ?? [];
         assert(is_array($offsets));
@@ -267,11 +268,11 @@ class ForTag extends TagBlock implements CanBeCompiled, CanBeStreamed, HasParseT
             default => throw new InvalidArgumentException('Invalid integer'),
         };
         $segment = match (true) {
-            $collection instanceof Range => $collection->slice($offset, $length),
+            $collection instanceof Range => $collection->iterate($offset, $length, $reversed),
             $offset === 0 && $length === null => $collection,
             default => array_slice($collection, $offset, $length)
         };
-        $segment = $reversed ? array_reverse($segment) : $segment;
+        $segment = $reversed && is_array($segment) ? array_reverse($segment) : $segment;
 
         $offsets[$name] = $offset + count($segment);
         $context->setRegister('for', $offsets);
@@ -286,7 +287,7 @@ class ForTag extends TagBlock implements CanBeCompiled, CanBeStreamed, HasParseT
      *
      * @internal
      */
-    public static function collectionSegmentForLookups(RenderContext $context, mixed $expression, mixed $from, mixed $limit, bool $reversed, string $name): array
+    public static function collectionSegmentForLookups(RenderContext $context, mixed $expression, mixed $from, mixed $limit, bool $reversed, string $name): array|RangeSlice
     {
         $offsets = $context->getRegister('for') ?? [];
         assert(is_array($offsets));
@@ -315,11 +316,11 @@ class ForTag extends TagBlock implements CanBeCompiled, CanBeStreamed, HasParseT
             default => throw new InvalidArgumentException('Invalid integer'),
         };
         $segment = match (true) {
-            $collection instanceof Range => $collection->slice($offset, $length),
+            $collection instanceof Range => $collection->iterate($offset, $length, $reversed),
             $offset === 0 && $length === null => $collection,
             default => array_slice($collection, $offset, $length)
         };
-        $segment = $reversed ? array_reverse($segment) : $segment;
+        $segment = $reversed && is_array($segment) ? array_reverse($segment) : $segment;
 
         $offsets[$name] = $offset + count($segment);
         $context->setRegister('for', $offsets);
@@ -327,7 +328,7 @@ class ForTag extends TagBlock implements CanBeCompiled, CanBeStreamed, HasParseT
         return $segment;
     }
 
-    protected function renderSegment(RenderContext $context, array $segment): string
+    protected function renderSegment(RenderContext $context, array|RangeSlice $segment): string
     {
         $loopVars = self::enterLoop($context, $this->name, count($segment));
 
@@ -352,7 +353,7 @@ class ForTag extends TagBlock implements CanBeCompiled, CanBeStreamed, HasParseT
     /**
      * @return \Generator<string>
      */
-    protected function streamSegment(RenderContext $context, array $segment): \Generator
+    protected function streamSegment(RenderContext $context, array|RangeSlice $segment): \Generator
     {
         $loopVars = self::enterLoop($context, $this->name, count($segment));
 

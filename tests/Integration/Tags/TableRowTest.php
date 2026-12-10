@@ -20,6 +20,14 @@ describe('rendering with template backends', function () {
         expect(implode('', iterator_to_array(streamTemplate($source, compiled: $compiled))))->toBe($expected);
     });
 
+    test('tablerow iterates unbounded ranges lazily', function (bool $compiled) {
+        $source = '{% tablerow i in (1..n) %}{{ i }}{% break %}{% endtablerow %}';
+        $expected = "<tr class=\"row1\">\n<td class=\"col1\">1</td></tr>\n";
+
+        assertTemplateResult($expected, $source, staticData: ['n' => PHP_INT_MAX], compiled: $compiled);
+        expect(implode('', iterator_to_array(streamTemplate($source, staticData: ['n' => PHP_INT_MAX], compiled: $compiled))))->toBe($expected);
+    });
+
     test('tablerow markup matches Shopify byte for byte in render and stream', function (bool $compiled) {
         $source = '{% tablerow i in arr cols:2 %}{{ i }}{% endtablerow %}';
         $expected = "<tr class=\"row1\">\n<td class=\"col1\">1</td><td class=\"col2\">2</td></tr>\n<tr class=\"row2\"><td class=\"col1\">3</td></tr>\n";
