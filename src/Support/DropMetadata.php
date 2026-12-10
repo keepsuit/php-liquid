@@ -23,6 +23,9 @@ final class DropMetadata
 
     protected static array $dropBaseMethods;
 
+    /** @var array<class-string<Drop>,array<string,true>> */
+    public static array $hiddenProperties = [];
+
     /** @var array<string,list<string>> */
     private array $possibleNames = [];
 
@@ -77,6 +80,22 @@ final class DropMetadata
         }
 
         return Str::remember($this->staticResolution, $name, null);
+    }
+
+    /**
+     * Public properties marked #[Hidden], keyed by name.
+     *
+     * @return array<string,true>
+     */
+    public static function hiddenProperties(Drop $drop): array
+    {
+        return self::$hiddenProperties[$drop::class] ??= array_fill_keys(array_map(
+            fn (ReflectionProperty $property) => $property->getName(),
+            array_filter(
+                (new ReflectionClass($drop))->getProperties(ReflectionProperty::IS_PUBLIC),
+                fn (ReflectionProperty $property) => $property->getAttributes(Hidden::class) !== []
+            )
+        ), true);
     }
 
     public static function init(Drop $drop): DropMetadata

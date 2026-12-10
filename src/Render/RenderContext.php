@@ -25,6 +25,7 @@ use Keepsuit\Liquid\Interrupts\Interrupt;
 use Keepsuit\Liquid\Nodes\BracketKey;
 use Keepsuit\Liquid\Nodes\VariableLookup;
 use Keepsuit\Liquid\Parse\ParseContext;
+use Keepsuit\Liquid\Support\DropMetadata;
 use Keepsuit\Liquid\Support\MissingValue;
 use Keepsuit\Liquid\Support\OutputsBag;
 use Keepsuit\Liquid\Template;
@@ -382,7 +383,8 @@ final class RenderContext
 
         try {
             $value = match (true) {
-                $scope instanceof Drop => $scope->{$key},
+                // Direct property access would bypass #[Hidden] on public properties.
+                $scope instanceof Drop => isset((DropMetadata::$hiddenProperties[$scope::class] ?? DropMetadata::hiddenProperties($scope))[$key]) ? $scope->__get((string) $key) : $scope->{$key},
                 is_object($scope) => match (true) {
                     $this->objectHasProperty($scope, (string) $key) => $scope->{$key},
                     $this->objectHasStaticProperty($scope, (string) $key) => $scope::$$key,
