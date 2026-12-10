@@ -142,7 +142,7 @@ class FilterSupport
             is_string($item) && is_string($property) => str_contains($item, $property) ? $property : null,
             is_string($item) && is_int($property) => $property >= -Str::length($item) && $property < Str::length($item) ? Str::substr($item, $property, 1) : null,
             is_string($item), is_int($item) => throw new InvalidArgumentException('cannot select the property '.FilterCoercion::toString($property)),
-            $item instanceof Drop => $item->{(string) $property},
+            $item instanceof Drop => isset(DropMetadata::hiddenProperties($item)[$property ?? '']) ? $item->__get((string) $property) : $item->{(string) $property},
             is_object($item) => $item->{(string) $property} ?? null,
             default => null,
         };
