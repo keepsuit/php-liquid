@@ -31,3 +31,17 @@ test('custom template filename patterns', function () {
         ->fullPath('mypartial')->toBe('/some/path/mypartial.html')
         ->fullPath('dir/mypartial')->toBe('/some/path/dir/mypartial.html');
 });
+
+test('missing local template throws a file system exception even when warnings become exceptions', function () {
+    $fileSystem = new LocalFileSystem(__DIR__);
+
+    set_error_handler(function (int $severity, string $message): never {
+        throw new ErrorException($message, 0, $severity);
+    }, E_WARNING);
+
+    try {
+        expect(fn () => $fileSystem->readTemplateFile('missing'))->toThrow(FileSystemException::class);
+    } finally {
+        restore_error_handler();
+    }
+});

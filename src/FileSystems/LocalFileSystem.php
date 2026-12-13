@@ -16,7 +16,7 @@ class LocalFileSystem implements LiquidFileSystem
     {
         $fullPath = $this->fullPath($templateName);
 
-        $content = file_get_contents($fullPath);
+        $content = is_file($fullPath) ? file_get_contents($fullPath) : false;
 
         if ($content === false) {
             throw new FileSystemException("Template file '$fullPath' not found");
