@@ -83,7 +83,7 @@ test('expressions', function () {
 
     expect($tokenStream)
         ->expression()->toString()->toBe('hi.there')
-        ->expression()->toString()->toBe('hi?.5.there?')
+        ->expression()->toString()->toBe('hi?[5].there?')
         ->expression()->toString()->toBe('hi.there.bob');
 
     $tokenStream = tokenize('{{ 567 6.0 \'lol\' "wut" }}');
@@ -106,7 +106,7 @@ test('ranges', function () {
         ->expression()->toString()->toBe('(5..7)')
         ->expression()->toString()->toBe('(1.5..9.6)')
         ->expression()->toString()->toBe('(young..old)')
-        ->expression()->toString()->toBe('(hi.5.wat..old)');
+        ->expression()->toString()->toBe('(hi[5].wat..old)');
 });
 
 test('arguments', function () {
@@ -117,7 +117,7 @@ test('arguments', function () {
     expect($tokenStream)
         ->consume(TokenType::Identifier)->data->toBe('filter')
         ->consume(TokenType::Colon)->data->toBe(':')
-        ->argument()->toString()->toBe('hi.there.5')
+        ->argument()->toString()->toBe('hi.there[5]')
         ->consume(TokenType::Comma)->data->toBe(',')
         ->argument()->toBe(['keyarg' => 7]);
 });

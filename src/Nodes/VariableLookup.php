@@ -79,7 +79,13 @@ class VariableLookup implements CanBeEvaluated, CanBeExported, HasParseTreeVisit
         $markup = $this->name;
 
         foreach ($this->lookups as $lookup) {
-            $markup .= $lookup instanceof BracketKey ? '["'.$lookup->value.'"]' : '.'.$lookup;
+            $markup .= match (true) {
+                $lookup instanceof BracketKey => '["'.$lookup->value.'"]',
+                is_int($lookup), $lookup instanceof VariableLookup => '['.$lookup.']',
+                preg_match('/^[a-zA-Z_]\w*(?:-\w+)*\??$/D', $lookup) === 1 => '.'.$lookup,
+                str_contains($lookup, '"') => "['".$lookup."']",
+                default => '["'.$lookup.'"]',
+            };
         }
 
         return $markup;
