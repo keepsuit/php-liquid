@@ -1,5 +1,6 @@
 <?php
 
+use Keepsuit\Liquid\Attributes\DropDynamicProperties;
 use Keepsuit\Liquid\Attributes\Hidden;
 use Keepsuit\Liquid\Drop;
 use Keepsuit\Liquid\Environment;
@@ -11,6 +12,20 @@ use Keepsuit\Liquid\Tests\Stubs\EnumerableDrop;
 use Keepsuit\Liquid\Tests\Stubs\ProductDrop;
 
 describe('rendering with template backends', function () {
+    test('dynamic properties declared with a named argument', function (bool $compiled) {
+        $drop = new class extends Drop
+        {
+            #[DropDynamicProperties(properties: ['colour'])]
+            protected function liquidMethodMissing(string $name): mixed
+            {
+                return 'blue';
+            }
+        };
+
+        expect($drop->toArray())->toHaveKey('colour', 'blue');
+        expect(renderTemplate('{{ drop.colour }}', ['drop' => $drop], compiled: $compiled))->toBe('blue');
+    });
+
     test('product drop', function (bool $compiled) {
         expect(renderTemplate('  ', ['product' => new ProductDrop], compiled: $compiled))->toBe('  ');
     });

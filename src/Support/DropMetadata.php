@@ -147,7 +147,7 @@ final class DropMetadata
             )
         );
 
-        $dynamicProperties = array_unique(array_merge(...array_map(fn (\ReflectionAttribute $attribute) => $attribute->getArguments()[0], [
+        $dynamicProperties = array_unique(array_merge(...array_map(fn (\ReflectionAttribute $attribute) => $attribute->newInstance()->properties, [
             ...$classReflection->getAttributes(DropDynamicProperties::class),
             ...$classReflection->getMethod('liquidMethodMissing')->getAttributes(DropDynamicProperties::class),
         ])));
