@@ -37,6 +37,8 @@ class FilterRegistry
     }
 
     /**
+     * Remove only filters still owned by this provider. Previously overridden filters are not restored.
+     *
      * @param  class-string<FiltersProvider>  $filtersClass
      */
     public function delete(string $filtersClass): static
@@ -45,10 +47,11 @@ class FilterRegistry
             return $this;
         }
 
-        $filters = $this->extractFiltersFromClass($filtersClass);
-
-        foreach ($filters as $key => $value) {
-            unset($this->filters[$key]);
+        $filtersClass = (new \ReflectionClass($filtersClass))->getName();
+        foreach ($this->filters as $key => [$provider]) {
+            if ($provider::class === $filtersClass) {
+                unset($this->filters[$key]);
+            }
         }
 
         return $this;
