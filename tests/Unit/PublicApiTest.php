@@ -34,7 +34,7 @@ const PUBLIC_API = [
     Extensions\Extension::class,
     Concerns\ContextAware::class,
     TemplatesCache\MemoryTemplatesCache::class,
-    TemplatesCache\FilesystemTemplatesCache::class,
+    TemplatesCache\FileSystemTemplatesCache::class,
     TemplatesCache\CompiledTemplatesCache::class,
     TemplatesCache\SerializeTemplatesCache::class,
     TemplatesCache\VarExportTemplatesCache::class,

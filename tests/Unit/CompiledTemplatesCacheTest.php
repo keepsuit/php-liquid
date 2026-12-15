@@ -19,7 +19,7 @@ test('compiled cache compiles misses and loads roots and partials from disk', fu
         'name' => '{{ name }}',
     ]);
     $environment = EnvironmentFactory::new()
-        ->setFilesystem($fileSystem)
+        ->setFileSystem($fileSystem)
         ->setTemplatesCache($cache)
         ->setLazyParsing($lazyParsing)
         ->build();
@@ -34,7 +34,7 @@ test('compiled cache compiles misses and loads roots and partials from disk', fu
 
     $reader = new CompiledTemplatesCache($this->tempDir);
     $environment = EnvironmentFactory::new()
-        ->setFilesystem($fileSystem)
+        ->setFileSystem($fileSystem)
         ->setTemplatesCache($reader)
         ->setLazyParsing($lazyParsing)
         ->build();
@@ -108,7 +108,7 @@ test('artifacts that do not return a compiled template are cache misses and can 
 
     $fileSystem = new StubFileSystem(['hello' => 'Hello {{ name }}']);
     $environment = EnvironmentFactory::new()
-        ->setFilesystem($fileSystem)
+        ->setFileSystem($fileSystem)
         ->setTemplatesCache($cache)
         ->build();
     $environment->parseTemplate('hello');
@@ -153,7 +153,7 @@ test('compiled cache preserves partials and outputs collected while parsing', fu
     $cache = new CompiledTemplatesCache($this->tempDir);
     $cache->clear();
     $environment = EnvironmentFactory::new()
-        ->setFilesystem(new StubFileSystem(['snippet' => 'hi']))
+        ->setFileSystem(new StubFileSystem(['snippet' => 'hi']))
         ->setTemplatesCache($cache)
         ->build();
 

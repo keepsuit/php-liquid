@@ -813,7 +813,7 @@ test('custom compiler fragments can return without skipping sibling nodes', func
 
 test('compiled static partials preserve literal with expressions', function (string $expression) {
     $environment = EnvironmentFactory::new()
-        ->setFilesystem(new \Keepsuit\Liquid\Tests\Stubs\StubFileSystem(['snippet' => '{{ snippet | default: "none" }}']))
+        ->setFileSystem(new \Keepsuit\Liquid\Tests\Stubs\StubFileSystem(['snippet' => '{{ snippet | default: "none" }}']))
         ->build();
     $template = $environment->parseString('{% render "snippet" with '.$expression.' %}');
     $path = temporaryCompiledTemplatePath();
@@ -876,7 +876,7 @@ test('compiled templates buffer native chunks without using the render accumulat
 
 test('compiled stream avoids redundant buffer guards', function (string $source) {
     $environment = EnvironmentFactory::new()
-        ->setFilesystem(new \Keepsuit\Liquid\Tests\Stubs\StubFileSystem(['p' => '{{ value }}']))
+        ->setFileSystem(new \Keepsuit\Liquid\Tests\Stubs\StubFileSystem(['p' => '{{ value }}']))
         ->build();
     $template = $environment->parseString($source);
     $path = temporaryCompiledTemplatePath();
@@ -940,7 +940,7 @@ test('compiled body preserves buffered output when an exception interrupts a yie
 
 test('compiled direct partial lookups still read updated context values', function () {
     $environment = EnvironmentFactory::new()
-        ->setFilesystem(new \Keepsuit\Liquid\Tests\Stubs\StubFileSystem(['p' => '{{ value }}']))
+        ->setFileSystem(new \Keepsuit\Liquid\Tests\Stubs\StubFileSystem(['p' => '{{ value }}']))
         ->build();
     $template = $environment->parseString('{% render "p", value: product %}|{% assign product = "second" %}{% render "p", value: product %}');
     $path = temporaryCompiledTemplatePath();
@@ -972,7 +972,7 @@ test('compiled lookup deduplication preserves typed paths and dynamic evaluators
 
 test('failed compilation rolls back interned lookup properties', function () {
     $environment = EnvironmentFactory::new()
-        ->setFilesystem(new \Keepsuit\Liquid\Tests\Stubs\StubFileSystem(['p' => '{{ value }}']))
+        ->setFileSystem(new \Keepsuit\Liquid\Tests\Stubs\StubFileSystem(['p' => '{{ value }}']))
         ->build();
     $template = $environment->parseString('prefix{% render "p", value: marker.value %}');
     assert($template instanceof ParsedTemplate);
@@ -1178,7 +1178,7 @@ test('compiled dynamic partials preserve lookups loops isolation and errors', fu
     $environment = EnvironmentFactory::new()
         ->registerTag(\Keepsuit\Liquid\Tags\Custom\DynamicRenderTag::class)
         ->setStrictVariables($strict)
-        ->setFilesystem(new \Keepsuit\Liquid\Tests\Stubs\StubFileSystem([
+        ->setFileSystem(new \Keepsuit\Liquid\Tests\Stubs\StubFileSystem([
             'snippet' => '{{ item }}:{{ suffix }}:{{ forloop.index }}:{{ outer }};',
         ]))->build();
     $template = $environment->parseString($source, name: 'dynamic.liquid');
@@ -1241,7 +1241,7 @@ test('dynamic partial names do not resolve evaluators returned by the lookup', f
 
 test('dynamic partial names preserve lookup subclass evaluation', function () {
     $environment = EnvironmentFactory::new()->registerTag(\Keepsuit\Liquid\Tags\Custom\DynamicRenderTag::class)
-        ->setFilesystem(new \Keepsuit\Liquid\Tests\Stubs\StubFileSystem(['snippet' => 'custom lookup']))->build();
+        ->setFileSystem(new \Keepsuit\Liquid\Tests\Stubs\StubFileSystem(['snippet' => 'custom lookup']))->build();
     $template = $environment->parseString('{% render ignored %}');
     assert($template instanceof ParsedTemplate);
     invade($template->root->body->children()[0])->templateNameExpression = new CompilerDynamicNameLookup('ignored');
@@ -1261,7 +1261,7 @@ test('dynamic partial names preserve lookup subclass evaluation', function () {
 
 test('compiled static render tags stream partials without rebuilding the tag', function () {
     $environment = EnvironmentFactory::new()
-        ->setFilesystem(new \Keepsuit\Liquid\Tests\Stubs\StubFileSystem([
+        ->setFileSystem(new \Keepsuit\Liquid\Tests\Stubs\StubFileSystem([
             'snippet' => 'partial {{ value }}',
         ]))
         ->build();
@@ -1299,7 +1299,7 @@ test('compiled static render tags stream partials without rebuilding the tag', f
 
 test('compiled static render loops avoid serialized tags and preserve loop behavior', function () {
     $environment = EnvironmentFactory::new()
-        ->setFilesystem(new \Keepsuit\Liquid\Tests\Stubs\StubFileSystem([
+        ->setFileSystem(new \Keepsuit\Liquid\Tests\Stubs\StubFileSystem([
             'product' => '{{ product.title }} ',
         ]))
         ->build();
@@ -1332,7 +1332,7 @@ test('compiled static render loops avoid serialized tags and preserve loop behav
 
 test('compiled render loops preserve collections per-iteration attributes and isolation', function (string $kind) {
     $environment = EnvironmentFactory::new()
-        ->setFilesystem(new \Keepsuit\Liquid\Tests\Stubs\StubFileSystem([
+        ->setFileSystem(new \Keepsuit\Liquid\Tests\Stubs\StubFileSystem([
             'partials/item' => '{{ item }}:{{ note }}:{{ forloop.index | default: "once" }}:{{ outer | default: "isolated" }};{% assign outer = "changed" %}',
         ]))->build();
     $template = $environment->parseString('{% assign outer = "root" %}{% render "partials/item" for items, note: note %}{{ outer }}');
@@ -1374,7 +1374,7 @@ test('compiled render loops preserve collections per-iteration attributes and is
 
 test('compiled render loops preserve lookup subclasses with inherited exporters', function (string $field, string $expected) {
     $environment = EnvironmentFactory::new()
-        ->setFilesystem(new \Keepsuit\Liquid\Tests\Stubs\StubFileSystem(['p' => '{{ i }}:{{ note }};']))->build();
+        ->setFileSystem(new \Keepsuit\Liquid\Tests\Stubs\StubFileSystem(['p' => '{{ i }}:{{ note }};']))->build();
     $template = $environment->parseString('{% render "p" for items as i, note: note %}');
     $tag = $template->root->body->children()[0];
     $value = $field === 'attributes' ? ['note' => new CompilerInheritedLookup('note')] : new CompilerInheritedLookup('items');
@@ -1399,7 +1399,7 @@ test('compiled render loops preserve lookup subclasses with inherited exporters'
 
 test('compiled render loops materialize generators before streaming partials', function () {
     $environment = EnvironmentFactory::new()
-        ->setFilesystem(new \Keepsuit\Liquid\Tests\Stubs\StubFileSystem(['p' => '{{ item }}{{ forloop.index }}']))
+        ->setFileSystem(new \Keepsuit\Liquid\Tests\Stubs\StubFileSystem(['p' => '{{ item }}{{ forloop.index }}']))
         ->build();
     $template = $environment->parseString('{% render "p" for items as item %}');
     $path = temporaryCompiledTemplatePath();
@@ -1428,7 +1428,7 @@ test('compiled render loops materialize generators before streaming partials', f
 
 test('compiled render loops preserve alias and attribute override order', function (string $arguments, string $body) {
     $environment = EnvironmentFactory::new()
-        ->setFilesystem(new \Keepsuit\Liquid\Tests\Stubs\StubFileSystem(['p' => $body]))->build();
+        ->setFileSystem(new \Keepsuit\Liquid\Tests\Stubs\StubFileSystem(['p' => $body]))->build();
     $template = $environment->parseString('{% render "p" for items '.$arguments.' %}');
     $path = temporaryCompiledTemplatePath();
 
@@ -1453,7 +1453,7 @@ test('compiled render loops preserve alias and attribute override order', functi
 
 test('render tag subclasses retain render and stream overrides when compiled', function (string $modifier, string $class) {
     $environment = EnvironmentFactory::new()->registerTag($class)
-        ->setFilesystem(new \Keepsuit\Liquid\Tests\Stubs\StubFileSystem(['p' => 'ignored']))->build();
+        ->setFileSystem(new \Keepsuit\Liquid\Tests\Stubs\StubFileSystem(['p' => 'ignored']))->build();
     $template = $environment->parseString('before{% render "p" '.$modifier.' items %}after');
     $path = temporaryCompiledTemplatePath();
 
@@ -3420,7 +3420,7 @@ test('compilation fails when a fallback node cannot be safely reconstructed', fu
 
 test('compiled partials evaluate non-lookup arguments like interpreted partials', function (string $source) {
     $environment = EnvironmentFactory::new()
-        ->setFilesystem(new \Keepsuit\Liquid\Tests\Stubs\StubFileSystem(['p' => '[{{ p }}|{{ range | join: "," }}|{{ item }}]']))
+        ->setFileSystem(new \Keepsuit\Liquid\Tests\Stubs\StubFileSystem(['p' => '[{{ p }}|{{ range | join: "," }}|{{ item }}]']))
         ->build();
     $template = $environment->parseString($source);
     $path = temporaryCompiledTemplatePath();

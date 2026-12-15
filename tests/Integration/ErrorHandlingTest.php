@@ -165,7 +165,7 @@ describe('rendering with template backends', function () {
 
     test('render template name with line numbers', function (bool $compiled) {
         $environment = testEnvironmentFactory($compiled)
-            ->setFilesystem(new StubFileSystem([
+            ->setFileSystem(new StubFileSystem([
                 'product' => '{{ errors.argument_error }}',
             ]))->build();
 
@@ -200,7 +200,7 @@ describe('rendering with template backends', function () {
 
     test('internal error is thrown with template name', function (bool $compiled) {
         $environment = testEnvironmentFactory($compiled)
-            ->setFilesystem(new StubFileSystem([
+            ->setFileSystem(new StubFileSystem([
                 'product' => '{{ errors.argument_error }}',
             ]))->build();
 

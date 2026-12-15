@@ -118,7 +118,7 @@ describe('rendering with template backends', function () {
 
     test('render length limit covers output from partials and custom nodes', function (bool $compiled) {
         $environment = testEnvironmentFactory($compiled)
-            ->setFilesystem(new StubFileSystem(partials: ['snippet' => '{% streaming %}']))->build();
+            ->setFileSystem(new StubFileSystem(partials: ['snippet' => '{% streaming %}']))->build();
         $environment->tagRegistry->register(\Keepsuit\Liquid\Tests\Stubs\StreamingTag::class);
 
         // Checked once on the root output, so a node outside the library nested in
@@ -250,7 +250,7 @@ describe('rendering with template backends', function () {
 
     test('cumulative render score accumulates across repeated partial renders', function (bool $compiled) {
         $environment = testEnvironmentFactory($compiled)
-            ->setFilesystem(new StubFileSystem(['snippet' => 'x']))->build();
+            ->setFileSystem(new StubFileSystem(['snippet' => 'x']))->build();
 
         $template = testParseString($environment, '{% render "snippet" %}');
         $context = $environment->newRenderContext(resourceLimits: new ResourceLimits(cumulativeRenderScoreLimit: 3));
@@ -266,7 +266,7 @@ describe('rendering with template backends', function () {
 
     test('cumulative assign score accumulates across repeated partial renders', function (bool $compiled) {
         $environment = testEnvironmentFactory($compiled)
-            ->setFilesystem(new StubFileSystem(['snippet' => '{% capture foo %}ab{% endcapture %}']))->build();
+            ->setFileSystem(new StubFileSystem(['snippet' => '{% capture foo %}ab{% endcapture %}']))->build();
 
         $template = testParseString($environment, '{% render "snippet" %}');
         $context = $environment->newRenderContext(resourceLimits: new ResourceLimits(cumulativeAssignScoreLimit: 3));

@@ -46,7 +46,7 @@ test('render-time outputs of partials loaded lazily are kept per render', functi
     $environment = testEnvironmentFactory($compiled)
         ->registerTag(OutputsPushTestTag::class)
         ->registerTag(DynamicRenderTag::class)
-        ->setFilesystem(new StubFileSystem(partials: ['part' => '{% push_output %}']))
+        ->setFileSystem(new StubFileSystem(partials: ['part' => '{% push_output %}']))
         ->setLazyParsing(true)
         ->build();
     $template = testParseString($environment, "{% assign name = 'part' %}{% render name %}");

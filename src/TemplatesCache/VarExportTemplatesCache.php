@@ -5,7 +5,7 @@ namespace Keepsuit\Liquid\TemplatesCache;
 use Keepsuit\Liquid\Template;
 use Symfony\Component\VarExporter\VarExporter;
 
-class VarExportTemplatesCache extends FilesystemTemplatesCache
+class VarExportTemplatesCache extends FileSystemTemplatesCache
 {
     public function __construct(
         protected string $cachePath,

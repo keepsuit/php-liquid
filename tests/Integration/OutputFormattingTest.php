@@ -108,7 +108,7 @@ describe('rendering with template backends', function () {
             ->setStrictFilters($options)
             ->setRethrowErrors($options)
             ->setLazyParsing($options)
-            ->setFilesystem(new StubFileSystem(partials: ['p' => $source]))->build();
+            ->setFileSystem(new StubFileSystem(partials: ['p' => $source]))->build();
         $template = testParseString($environment, "{% render 'p', items: items %}");
         $context = $environment->newRenderContext(data: ['items' => [1.0, 2.0, 3.0]]);
 

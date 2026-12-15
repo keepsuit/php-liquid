@@ -11,3 +11,7 @@ Default vocabulary: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-
 ### Domain docs
 
 This repo does not use `GLOSSARY.md` or ADRs. See `docs/agents/domain.md`.
+
+## Breaking changes
+
+Every breaking change (`!` in the PR title) adds an entry to `UPGRADING.md`, under the section for the next major release.

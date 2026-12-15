@@ -116,7 +116,7 @@ function renderTemplate(
     }
 
     $environment = $factory
-        ->setFilesystem(new StubFileSystem(partials: $partials))
+        ->setFileSystem(new StubFileSystem(partials: $partials))
         ->setStrictVariables($strictVariables)
         ->setRethrowErrors(! $renderErrors)->build();
 
@@ -153,7 +153,7 @@ function streamTemplate(
     }
 
     $environment = $factory
-        ->setFilesystem(new StubFileSystem(partials: $partials))
+        ->setFileSystem(new StubFileSystem(partials: $partials))
         ->setStrictVariables($strictVariables)
         ->setRethrowErrors(! $renderErrors)->build();
 

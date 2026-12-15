@@ -7,7 +7,7 @@ use Keepsuit\Liquid\Compiler\Compiler;
 use Keepsuit\Liquid\ParsedTemplate;
 use Keepsuit\Liquid\Template;
 
-class CompiledTemplatesCache extends FilesystemTemplatesCache
+class CompiledTemplatesCache extends FileSystemTemplatesCache
 {
     /**
      * Only the artifact is written; memory is filled by the next get().

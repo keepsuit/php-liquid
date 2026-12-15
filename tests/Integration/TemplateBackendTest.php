@@ -12,7 +12,7 @@ describe('template helpers with each backend', function () {
         expect($configured)->toBeInstanceOf(EnvironmentFactory::class);
 
         $environment = $configured
-            ->setFilesystem(new StubFileSystem(['main' => '{{ missing }}']))
+            ->setFileSystem(new StubFileSystem(['main' => '{{ missing }}']))
             ->setStrictVariables(true)
             ->setRethrowErrors(true)
             ->build();
@@ -29,7 +29,7 @@ describe('template helpers with each backend', function () {
     test('template helpers use the selected backend', function (bool $compiled) {
         $expected = $compiled ? CompiledTemplate::class : ParsedTemplate::class;
         $environment = testEnvironmentFactory($compiled)
-            ->setFilesystem(new StubFileSystem([
+            ->setFileSystem(new StubFileSystem([
                 'outer' => "{% render 'inner' %}",
                 'inner' => '{{ value }}',
             ]))->build();
@@ -44,7 +44,7 @@ describe('template helpers with each backend', function () {
     test('lazy partials use the selected backend on their first render', function (bool $compiled) {
         $expected = $compiled ? CompiledTemplate::class : ParsedTemplate::class;
         $environment = testEnvironmentFactory($compiled)
-            ->setFilesystem($filesystem = new StubFileSystem(['p' => '{{ value }}']))
+            ->setFileSystem($filesystem = new StubFileSystem(['p' => '{{ value }}']))
             ->registerTag(\Keepsuit\Liquid\Tags\Custom\DynamicRenderTag::class)
             ->setLazyParsing(true)->build();
         $template = testParseString($environment, "{% assign name = 'p' %}{% render name %}");
@@ -59,7 +59,7 @@ describe('template helpers with each backend', function () {
     test('named templates use the selected backend on their first parse and from cache', function (bool $compiled) {
         $expected = $compiled ? CompiledTemplate::class : ParsedTemplate::class;
         $environment = testEnvironmentFactory($compiled)
-            ->setFilesystem($filesystem = new StubFileSystem(['main' => 'hello']))->build();
+            ->setFileSystem($filesystem = new StubFileSystem(['main' => 'hello']))->build();
 
         expect($environment->parseTemplate('main'))->toBeInstanceOf($expected);
         expect($environment->parseTemplate('main'))->toBeInstanceOf($expected);
@@ -69,7 +69,7 @@ describe('template helpers with each backend', function () {
     test('the first lazy partial returned by the render context uses the selected backend', function (bool $compiled) {
         $expected = $compiled ? CompiledTemplate::class : ParsedTemplate::class;
         $environment = testEnvironmentFactory($compiled)
-            ->setFilesystem(new StubFileSystem(['p' => 'hello']))->build();
+            ->setFileSystem(new StubFileSystem(['p' => 'hello']))->build();
 
         expect($environment->newRenderContext()->loadPartial('p'))->toBeInstanceOf($expected);
     });

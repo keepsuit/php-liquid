@@ -164,7 +164,7 @@ test('doc', function () {
 function traversal(string $source): ParseTreeVisitor
 {
     $environment = EnvironmentFactory::new()
-        ->setFilesystem(new StubFileSystem(['hai' => 'hei']))
+        ->setFileSystem(new StubFileSystem(['hai' => 'hei']))
         ->build();
 
     return ParseTreeVisitor::for($environment->parseString($source))

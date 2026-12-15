@@ -444,7 +444,7 @@ describe('rendering with template backends', function () {
 
     test('the render length limit covers chunks from partials and custom nodes', function (bool $compiled) {
         $environment = testEnvironmentFactory($compiled)
-            ->setFilesystem(new \Keepsuit\Liquid\Tests\Stubs\StubFileSystem(partials: ['snippet' => '{% streaming %}']))->build();
+            ->setFileSystem(new \Keepsuit\Liquid\Tests\Stubs\StubFileSystem(partials: ['snippet' => '{% streaming %}']))->build();
         $environment->tagRegistry->register(\Keepsuit\Liquid\Tests\Stubs\StreamingTag::class);
 
         // The tag lives outside the library and yields its own chunks, nested one

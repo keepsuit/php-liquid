@@ -15,7 +15,7 @@ describe('rendering with template backends', function () {
 
     test('parse template from file', function (bool $compiled) {
         $environment = testEnvironmentFactory($compiled)
-            ->setFilesystem(new StubFileSystem([
+            ->setFileSystem(new StubFileSystem([
                 'foo' => 'Hello World',
             ]))->build();
 
@@ -32,7 +32,7 @@ test('parse template returns the parsed result when the cache does not retain it
         public function set(string $name, \Keepsuit\Liquid\Template $template): void {}
     };
     $environment = EnvironmentFactory::new()
-        ->setFilesystem(new StubFileSystem(['foo' => 'Hello World']))
+        ->setFileSystem(new StubFileSystem(['foo' => 'Hello World']))
         ->setTemplatesCache($cache)
         ->build();
 
