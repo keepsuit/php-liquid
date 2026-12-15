@@ -181,6 +181,40 @@ describe('rendering with template backends', function () {
         expect(renderTemplate('{{ d.count }}', ['d' => $drop], compiled: $compiled))->toBe('3');
     });
 
+    test('built-in interface and base methods are hidden under any casing', function (bool $compiled) {
+        $drop = new class extends Drop implements \Countable, \JsonSerializable
+        {
+            public function JsonSerialize(): array
+            {
+                return ['a' => 1];
+            }
+
+            public function COUNT(): int
+            {
+                return 3;
+            }
+
+            #[Expose]
+            public function TOARRAY(): array
+            {
+                return ['a' => 1];
+            }
+
+            public function visible(): string
+            {
+                return 'visible';
+            }
+        };
+
+        expect(renderTemplate(
+            '{{ d.visible }}|{{ d.COUNT }}|{{ d.count }}|{{ d.jsonserialize }}|{{ d.JsonSerialize }}|{{ d.json_serialize }}|{{ d.TOARRAY }}|{{ d.to_array }}|{{ d.toArray }}',
+            ['d' => $drop],
+            compiled: $compiled,
+        ))->toBe('visible||||||||');
+
+        expect(invade($drop)->getMetadata()->invokableMethods)->toBe(['visible']);
+    });
+
     test('Hidden wins over Expose', function (bool $compiled) {
         $drop = new class extends Drop implements \Countable
         {
