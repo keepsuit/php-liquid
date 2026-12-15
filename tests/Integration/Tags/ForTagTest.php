@@ -156,6 +156,7 @@ describe('rendering with template backends', function () {
         'explicit nil' => ['{% for i in s %}x{% else %}E{% endfor %}', ['s' => null], 'E'],
         'string literal name' => ["{% for i in 'abc' %}{{ forloop.name }}{% endfor %}", [], "i-'abc'"],
         'string literal does not share offsets with variable' => ["{% for i in abc limit:1 %}{{ i }}{% endfor %}{% for i in 'abc' offset:continue %}{{ i }}{% endfor %}", ['abc' => [1, 2]], '1abc'],
+        'bracket key does not share offsets with dot key' => ['{% for i in a.b limit:1 %}{{ i }}{% endfor %}{% for i in a[b] offset:continue %}{{ i }}{% endfor %}', ['a' => ['b' => [1, 2], 'k' => [3, 4]], 'b' => 'k'], '134'],
     ]);
 
     test('for distinguishes missing variables from nil in strict variables mode', function (bool $compiled) {

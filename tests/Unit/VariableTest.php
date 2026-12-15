@@ -196,7 +196,7 @@ test('variable lookup string preserves the kind of each key', function (string $
     $lookup = createVariable($markup)->name;
 
     expect($lookup->toString())->toBe($expected)
-        ->and(createVariable($expected)->name)->toEqual($lookup);
+        ->and(serialize(createVariable($expected)->name))->toBe(serialize($lookup));
 })->with([
     ['a[b]', 'a[b]'],
     ['a[-1]', 'a[-1]'],
@@ -206,6 +206,8 @@ test('variable lookup string preserves the kind of each key', function (string $
     ['a["b"].c', 'a.b.c'],
     ['a["size"]', 'a["size"]'],
     ['a[\'x"y\']', 'a[\'x"y\']'],
+    ['a[5]', 'a[5]'],
+    ['a["contains"]', 'a["contains"]'],
 ]);
 
 test('variable lookup from invalid markup', function (string $markup) {

@@ -19,6 +19,9 @@ class VariableLookup implements CanBeEvaluated, CanBeExported, HasParseTreeVisit
 
     private const LOOKUP_REGEX = '{\.([\w\-]+)|\["([\w\-]+)"\]|\[\'([\w\-]+)\'\]|\[(-?\d+)\]}';
 
+    // Mirrors Lexer::lexIdentifier(): keep both in sync.
+    private const IDENTIFIER_REGEX = '/^[a-zA-Z_]\w*(?:-\w+)*\??$/D';
+
     public function __construct(
         public readonly string $name,
         /** @var array<string|int|VariableLookup|BracketKey> */
@@ -82,7 +85,8 @@ class VariableLookup implements CanBeEvaluated, CanBeExported, HasParseTreeVisit
             $markup .= match (true) {
                 $lookup instanceof BracketKey => '["'.$lookup->value.'"]',
                 is_int($lookup), $lookup instanceof VariableLookup => '['.$lookup.']',
-                preg_match('/^[a-zA-Z_]\w*(?:-\w+)*\??$/D', $lookup) === 1 => '.'.$lookup,
+                // `.contains` would lex as the comparison operator.
+                $lookup !== 'contains' && preg_match(self::IDENTIFIER_REGEX, $lookup) === 1 => '.'.$lookup,
                 str_contains($lookup, '"') => "['".$lookup."']",
                 default => '["'.$lookup.'"]',
             };
