@@ -100,7 +100,7 @@ test('compiled cache follows the filesystem memory retention option', function (
 test('artifacts that do not return a compiled template are cache misses and can be rebuilt', function () {
     $cache = new CompiledTemplatesCache($this->tempDir, keepInMemory: false);
     $cache->clear();
-    $artifactPath = $this->tempDir.'/'.hash('sha256', Compiler::FORMAT_VERSION."\0hello").'.php';
+    $artifactPath = $this->tempDir.'/'.hash('sha256', Compiler::formatVersion()."\0hello").'.php';
     file_put_contents($artifactPath, '<?php return false;');
 
     expect($cache->has('hello'))->toBeTrue()
@@ -137,7 +137,7 @@ test('an artifact removed between existence check and load is a cache miss', fun
 test('artifacts that fail to load surface the error', function (string $source, string $exception) {
     $cache = new CompiledTemplatesCache($this->tempDir, keepInMemory: false);
     $cache->clear();
-    file_put_contents($this->tempDir.'/'.hash('sha256', Compiler::FORMAT_VERSION."\0hello").'.php', $source);
+    file_put_contents($this->tempDir.'/'.hash('sha256', Compiler::formatVersion()."\0hello").'.php', $source);
 
     try {
         expect(fn () => $cache->get('hello'))->toThrow($exception);

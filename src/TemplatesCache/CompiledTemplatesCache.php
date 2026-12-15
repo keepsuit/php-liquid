@@ -26,7 +26,7 @@ class CompiledTemplatesCache extends FilesystemTemplatesCache
 
     protected function formatVersion(): string
     {
-        return Compiler::FORMAT_VERSION;
+        return Compiler::formatVersion();
     }
 
     protected function saveCompiledTemplate(string $compiledPath, Template $template): void

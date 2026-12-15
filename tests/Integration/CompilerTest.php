@@ -3482,3 +3482,10 @@ test('compiled class name depends on the compiler format version', function () {
         ->and($className((new \Keepsuit\Liquid\Compiler\Compiler)->compile($template)))->toBe($current)
         ->and($className((new CompilerNextFormatVersion)->compile($template)))->not->toBe($current);
 });
+
+test('compiler format version combines the constant with the installed package reference', function () {
+    $reference = \Composer\InstalledVersions::getReference('keepsuit/liquid') ?? '';
+
+    expect(\Keepsuit\Liquid\Compiler\Compiler::formatVersion())->toBe(\Keepsuit\Liquid\Compiler\Compiler::FORMAT_VERSION.'-'.$reference)
+        ->and(CompilerNextFormatVersion::formatVersion())->toBe('next-'.$reference);
+});
