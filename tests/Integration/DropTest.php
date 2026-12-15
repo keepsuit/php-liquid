@@ -1,6 +1,7 @@
 <?php
 
 use Keepsuit\Liquid\Attributes\DropDynamicProperties;
+use Keepsuit\Liquid\Attributes\Expose;
 use Keepsuit\Liquid\Attributes\Hidden;
 use Keepsuit\Liquid\Drop;
 use Keepsuit\Liquid\Environment;
@@ -129,6 +130,102 @@ describe('rendering with template backends', function () {
     test('default to string on drops', function (bool $compiled) {
         expect(renderTemplate('{{ product }}', ['product' => new ProductDrop], compiled: $compiled))->toBe(ProductDrop::class);
         expect(renderTemplate('{{ collection }}', ['collection' => new EnumerableDrop], compiled: $compiled))->toBe(EnumerableDrop::class);
+    });
+
+    test('methods of built-in interfaces are not exposed', function (bool $compiled) {
+        $drop = new class extends Drop implements \Countable, \IteratorAggregate, \JsonSerializable
+        {
+            public function title(): string
+            {
+                return 'title';
+            }
+
+            public function size(): int
+            {
+                return 3;
+            }
+
+            public function count(): int
+            {
+                return 3;
+            }
+
+            public function getIterator(): \Iterator
+            {
+                return new \ArrayIterator([1, 2, 3]);
+            }
+
+            public function jsonSerialize(): array
+            {
+                return ['a' => 1];
+            }
+        };
+
+        expect(renderTemplate(
+            '{{ d.title }}|{{ d.count }}|{{ d.get_iterator }}|{{ d.getIterator }}|{{ d.json_serialize }}|{{ d.jsonSerialize }}|{{ d.size }}|{{ d | size }}',
+            ['d' => $drop],
+            compiled: $compiled,
+        ))->toBe('title||||||3|3');
+    });
+
+    test('built-in interface methods can be exposed with the Expose attribute', function (bool $compiled) {
+        $drop = new class extends Drop implements \Countable
+        {
+            #[Expose]
+            public function count(): int
+            {
+                return 3;
+            }
+        };
+
+        expect(renderTemplate('{{ d.count }}', ['d' => $drop], compiled: $compiled))->toBe('3');
+    });
+
+    test('built-in interface and base methods are hidden under any casing', function (bool $compiled) {
+        $drop = new class extends Drop implements \Countable, \JsonSerializable
+        {
+            public function JsonSerialize(): array
+            {
+                return ['a' => 1];
+            }
+
+            public function COUNT(): int
+            {
+                return 3;
+            }
+
+            #[Expose]
+            public function TOARRAY(): array
+            {
+                return ['a' => 1];
+            }
+
+            public function visible(): string
+            {
+                return 'visible';
+            }
+        };
+
+        expect(renderTemplate(
+            '{{ d.visible }}|{{ d.COUNT }}|{{ d.count }}|{{ d.jsonserialize }}|{{ d.JsonSerialize }}|{{ d.json_serialize }}|{{ d.TOARRAY }}|{{ d.to_array }}|{{ d.toArray }}',
+            ['d' => $drop],
+            compiled: $compiled,
+        ))->toBe('visible||||||||');
+
+        expect(invade($drop)->getMetadata()->invokableMethods)->toBe(['visible']);
+    });
+
+    test('Hidden wins over Expose', function (bool $compiled) {
+        $drop = new class extends Drop implements \Countable
+        {
+            #[Expose, Hidden]
+            public function count(): int
+            {
+                return 3;
+            }
+        };
+
+        expect(renderTemplate('{{ d.count }}', ['d' => $drop], compiled: $compiled))->toBe('');
     });
 })->with('template backends');
 

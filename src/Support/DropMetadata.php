@@ -4,12 +4,12 @@ namespace Keepsuit\Liquid\Support;
 
 use Keepsuit\Liquid\Attributes\Cache;
 use Keepsuit\Liquid\Attributes\DropDynamicProperties;
+use Keepsuit\Liquid\Attributes\Expose;
 use Keepsuit\Liquid\Attributes\Hidden;
 use Keepsuit\Liquid\Drop;
 use ReflectionClass;
 use ReflectionMethod;
 use ReflectionProperty;
-use Traversable;
 
 /**
  * @internal
@@ -21,6 +21,7 @@ final class DropMetadata
      */
     protected static array $cache = [];
 
+    /** @var array<string,true> keyed by lowercased method name */
     protected static array $dropBaseMethods;
 
     /** @var array<class-string<Drop>,array<string,true>> */
@@ -104,24 +105,28 @@ final class DropMetadata
             return self::$cache[get_class($drop)];
         }
 
-        self::$dropBaseMethods ??= array_map(
-            fn (ReflectionMethod $method) => $method->getName(),
+        self::$dropBaseMethods ??= array_fill_keys(array_map(
+            fn (ReflectionMethod $method) => strtolower($method->getName()),
             (new ReflectionClass(Drop::class))->getMethods(ReflectionMethod::IS_PUBLIC)
-        );
-
-        $blacklist = self::$dropBaseMethods;
-
-        if ($drop instanceof Traversable) {
-            $blacklist = [...$blacklist, 'current', 'next', 'key', 'valid', 'rewind'];
-        }
+        ), true);
 
         $classReflection = new ReflectionClass($drop);
+
+        $builtinInterfaceMethods = [];
+        foreach ($classReflection->getInterfaces() as $interface) {
+            if ($interface->isInternal()) {
+                foreach ($interface->getMethods() as $method) {
+                    $builtinInterfaceMethods[strtolower($method->getName())] = true;
+                }
+            }
+        }
 
         $publicMethods = array_filter(
             $classReflection->getMethods(ReflectionMethod::IS_PUBLIC),
             fn (ReflectionMethod $method) => ! $method->isStatic()
                 && $method->getAttributes(Hidden::class) === []
-                && ! in_array($method->getName(), $blacklist)
+                && ! isset(self::$dropBaseMethods[strtolower($method->getName())])
+                && ($method->getAttributes(Expose::class) !== [] || ! isset($builtinInterfaceMethods[strtolower($method->getName())]))
                 && ! str_starts_with($method->getName(), '__')
                 && $method->getNumberOfParameters() === 0
         );
