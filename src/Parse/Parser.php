@@ -38,6 +38,10 @@ class Parser
         $this->blockScopes = [];
 
         $body = $this->subparse();
+
+        // The parser lives as long as its ParseContext; the tokens should not.
+        unset($this->tokenStream);
+
         $document = new Document($body, name: $name);
 
         return $this->newNodeTraverser()->traverse($document);

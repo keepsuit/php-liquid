@@ -78,20 +78,20 @@ class Lexer
         // Each state advances the shared cursor and either remains in that state
         // for the next token or returns to Data after consuming its terminator.
         while ($this->current !== null) {
-            switch ($this->state) {
-                case LexerState::Data:
-                    $this->lexData();
-                    break;
-                case LexerState::Variable:
-                    $this->lexVariable();
-                    break;
-                case LexerState::Block:
-                    $this->lexBlock();
-                    break;
-            }
+            match ($this->state) {
+                LexerState::Data => $this->lexData(),
+                LexerState::Variable => $this->lexVariable(),
+                LexerState::Block => $this->lexBlock(),
+            };
         }
 
-        return new TokenStream($this->tokens, $this->source);
+        // The lexer sits in a reference cycle with its ParseContext, so tokens left
+        // here would stay alive (and tracked by the cycle collector) long after
+        // the stream is gone.
+        $tokens = $this->tokens;
+        $this->tokens = [];
+
+        return new TokenStream($tokens, $this->source);
     }
 
     protected function lexData(): void
@@ -103,7 +103,7 @@ class Lexer
             $offset += strcspn($this->source, '{', $offset);
 
             if ($offset >= $this->end) {
-                $this->pushToken(TokenType::TextData, substr($this->source, $this->cursor));
+                $this->tokens[] = new Token(TokenType::TextData, substr($this->source, $this->cursor), $this->lineNumber, $this->cursor);
                 $this->skip($this->end - $this->cursor);
 
                 return;
@@ -122,7 +122,14 @@ class Lexer
 
         // An opening trim marker belongs to the delimiter and trims the text
         // immediately before it.
-        $this->pushToken(TokenType::TextData, $trim ? rtrim($text) : $text);
+        if ($trim) {
+            $text = rtrim($text);
+        }
+
+        if ($text !== '') {
+            $this->tokens[] = new Token(TokenType::TextData, $text, $this->lineNumber, $this->cursor);
+        }
+
         $this->skip($offset - $this->cursor + 2 + ($trim ? 1 : 0));
 
         if ($next === '%') {
@@ -136,14 +143,14 @@ class Lexer
                 return;
             }
 
-            $this->pushToken(TokenType::BlockStart);
+            $this->tokens[] = new Token(TokenType::BlockStart, '', $this->lineNumber, $offset);
             $this->state = LexerState::Block;
             $this->currentVarBlockLine = $this->lineNumber;
 
             return;
         }
 
-        $this->pushToken(TokenType::VariableStart);
+        $this->tokens[] = new Token(TokenType::VariableStart, '', $this->lineNumber, $offset);
         $this->state = LexerState::Variable;
         $this->currentVarBlockLine = $this->lineNumber;
     }
@@ -153,28 +160,38 @@ class Lexer
      */
     protected function lexVariable(): void
     {
-        // VariableEnd was historically pushed before the trailing whitespace was
-        // consumed, so for a multi-line "{{ x \n }}" it reports the line the
-        // whitespace starts on rather than the line of "}}". Whitespace is now
-        // skipped up front, so capture the line first to keep that numbering.
-        $lineNumber = $this->lineNumber;
+        while (true) {
+            // VariableEnd was historically pushed before the trailing whitespace was
+            // consumed, so for a multi-line "{{ x \n }}" it reports the line the
+            // whitespace starts on rather than the line of "}}". Whitespace is now
+            // skipped up front, so capture the line first to keep that numbering.
+            $lineNumber = $this->lineNumber;
 
-        $this->skipWhitespace();
-
-        $terminator = $this->terminatorLength(self::VARIABLE_END);
-        if ($terminator !== null) {
-            $this->tokens[] = new Token(TokenType::VariableEnd, '', $lineNumber);
-            $this->skip($terminator);
-            $this->state = LexerState::Data;
-
-            if ($this->terminatorTrim) {
-                $this->skipWhitespace();
+            // Runs once per expression token: skipWhitespace() is inlined and the
+            // terminator is only probed on a byte that can start it, because each
+            // method call costs more than the work it wraps.
+            $length = strspn($this->source, self::WHITESPACE, $this->cursor);
+            if ($length !== 0) {
+                $this->skip($length);
             }
 
-            return;
-        }
+            $current = $this->current;
+            if (($current === '}' || $current === self::TRIM)
+                && ($terminator = $this->terminatorLength(self::VARIABLE_END)) !== null
+            ) {
+                $this->tokens[] = new Token(TokenType::VariableEnd, '', $lineNumber, $this->cursor);
+                $this->skip($terminator);
+                $this->state = LexerState::Data;
 
-        $this->lexExpression();
+                if ($this->terminatorTrim) {
+                    $this->skipWhitespace();
+                }
+
+                return;
+            }
+
+            $this->lexExpression();
+        }
     }
 
     /**
@@ -183,39 +200,54 @@ class Lexer
     protected function lexBlock(): void
     {
         $tag = null;
+        $isLiquidTag = false;
         $hasInlineComment = false;
 
-        $this->skipWhitespace();
-
-        while (($terminator = $this->terminatorLength(self::BLOCK_END)) === null) {
-            $hasInlineComment = $hasInlineComment || $this->current === self::INLINE_COMMENT;
-            $this->lexExpression();
-            $this->skipWhitespace();
-
-            $lastToken = $this->tokens[count($this->tokens) - 1] ?? null;
-            if ($lastToken === null) {
-                throw SyntaxException::unexpectedEndOfTemplate();
+        while (true) {
+            // Same per-token shortcuts as lexVariable().
+            $length = strspn($this->source, self::WHITESPACE, $this->cursor);
+            if ($length !== 0) {
+                $this->skip($length);
             }
 
-            // Inside a liquid tag a line starting with `comment` opens a comment
-            // block, which must not reach the expression lexer any more than a
-            // `{% comment %}` block does.
-            if ($tag !== null
-                && $tag->data === 'liquid'
-                && $lastToken->type === TokenType::Identifier
-                && $lastToken->data === 'comment'
-                && $this->startsLiquidTagLine($tag, $lastToken)
+            $current = $this->current;
+            if (($current === '%' || $current === self::TRIM)
+                && ($terminator = $this->terminatorLength(self::BLOCK_END)) !== null
             ) {
-                array_pop($this->tokens);
-                $this->skipLiquidComment($lastToken->lineNumber);
-                $this->skipWhitespace();
-            } elseif ($tag === null && $lastToken->type === TokenType::Identifier) {
+                break;
+            }
+
+            $hasInlineComment = $hasInlineComment || $current === self::INLINE_COMMENT;
+            $this->lexExpression();
+
+            // Only the tag name and the lines of a liquid tag need the token just
+            // lexed; every other token skips the lookup.
+            if ($tag === null) {
                 // The first identifier names the tag and determines whether its
                 // body must later be treated as opaque raw data.
-                $tag = $lastToken;
+                $lastToken = $this->tokens[count($this->tokens) - 1] ?? null;
+                if ($lastToken !== null && $lastToken->type === TokenType::Identifier) {
+                    $tag = $lastToken;
+                    $isLiquidTag = $tag->data === 'liquid';
+                }
+            } elseif ($isLiquidTag) {
+                // Inside a liquid tag a line starting with `comment` opens a comment
+                // block, which must not reach the expression lexer any more than a
+                // `{% comment %}` block does.
+                $lastToken = $this->tokens[count($this->tokens) - 1] ?? null;
+                if ($lastToken !== null
+                    && $lastToken->type === TokenType::Identifier
+                    && $lastToken->data === 'comment'
+                    && $this->startsLiquidTagLine($tag, $lastToken)
+                ) {
+                    array_pop($this->tokens);
+                    $this->skipWhitespace();
+                    $this->skipLiquidComment($lastToken->lineNumber);
+                }
             }
         }
 
+        $terminatorStart = $this->cursor;
         $this->skip($terminator);
 
         $isRawBodyTag = $tag !== null && isset($this->rawBodyTags[$tag->data]);
@@ -236,7 +268,7 @@ class Lexer
 
             array_pop($this->tokens);
         } else {
-            $this->pushToken(TokenType::BlockEnd);
+            $this->tokens[] = new Token(TokenType::BlockEnd, '', $this->lineNumber, $terminatorStart);
         }
 
         $this->state = LexerState::Data;
@@ -276,19 +308,19 @@ class Lexer
                 ? $this->lexNumber()
                 : $this->pushPunctuation(TokenType::Dash),
             '=' => $this->comesNext('==')
-                ? $this->pushToken(TokenType::Comparison, $this->consume(2))
+                ? $this->pushToken(TokenType::Comparison, $this->cursor, $this->consume(2))
                 : $this->pushPunctuation(TokenType::Equals),
             '!' => $this->comesNext('!=')
-                ? $this->pushToken(TokenType::Comparison, $this->consume(2))
+                ? $this->pushToken(TokenType::Comparison, $this->cursor, $this->consume(2))
                 : throw SyntaxException::unexpectedCharacter('!'),
             '<' => $this->comesNext('<>') || $this->comesNext('<=')
-                ? $this->pushToken(TokenType::Comparison, $this->consume(2))
+                ? $this->pushToken(TokenType::Comparison, $this->cursor, $this->consume(2))
                 : $this->pushPunctuation(TokenType::Comparison),
             '>' => $this->comesNext('>=')
-                ? $this->pushToken(TokenType::Comparison, $this->consume(2))
+                ? $this->pushToken(TokenType::Comparison, $this->cursor, $this->consume(2))
                 : $this->pushPunctuation(TokenType::Comparison),
             '.' => $this->comesNext('..')
-                ? $this->pushToken(TokenType::DotDot, $this->consume(2))
+                ? $this->pushToken(TokenType::DotDot, $this->cursor, $this->consume(2))
                 : $this->pushPunctuation(TokenType::Dot),
             '|' => $this->pushPunctuation(TokenType::Pipe),
             ':' => $this->pushPunctuation(TokenType::Colon),
@@ -337,9 +369,10 @@ class Lexer
         // Leave the closing tag at the cursor: the normal Data/Block flow still
         // needs to emit its tokens for the parser.
         $rawBody = substr($this->source, $this->cursor, $endTag['start'] - $this->cursor);
+        $rawStart = $this->cursor;
         $this->skip($endTag['start'] - $this->cursor);
 
-        $this->pushToken(TokenType::RawData, $rawBody);
+        $this->pushToken(TokenType::RawData, $rawStart, $rawBody);
     }
 
     protected function lexComment(): void
@@ -443,13 +476,9 @@ class Lexer
         $this->skip($start - $this->cursor);
     }
 
-    protected function pushToken(TokenType $type, string $value = ''): void
+    protected function pushToken(TokenType $type, int $offset, string $value): void
     {
-        if ($type === TokenType::TextData && $value === '') {
-            return;
-        }
-
-        $this->tokens[] = new Token($type, $value, $this->lineNumber);
+        $this->tokens[] = new Token($type, $value, $this->lineNumber, $offset);
     }
 
     /**
@@ -462,7 +491,7 @@ class Lexer
     protected function pushPunctuation(TokenType $type): void
     {
         $cursor = $this->cursor;
-        $this->tokens[] = new Token($type, $this->source[$cursor], $this->lineNumber);
+        $this->tokens[] = new Token($type, $this->source[$cursor], $this->lineNumber, $cursor);
 
         $cursor++;
         $this->cursor = $cursor;
@@ -518,8 +547,6 @@ class Lexer
     {
         $length = strspn($this->source, self::WHITESPACE, $this->cursor);
 
-        // Probed after every expression token, and most of the time there is
-        // nothing to skip ("a.b", "x|filter"), so bail before calling skip().
         if ($length !== 0) {
             $this->skip($length);
         }
@@ -611,7 +638,7 @@ class Lexer
 
     /**
      * Returns the length to skip, or null when the terminator is not next.
-     * Probed once per expression token, so it avoids allocating a result array
+     * Probed inside the per-token loops, so it avoids allocating a result array
      * (the trim flag goes to $terminatorTrim) and assumes the caller already
      * skipped whitespace rather than re-scanning it here.
      */
@@ -658,7 +685,7 @@ class Lexer
         // Identifiers are the most common token and can never span a newline, so
         // advance directly rather than paying for pushToken() + skip() and the
         // newline scan skip() would run.
-        $this->tokens[] = new Token($type, $value, $this->lineNumber);
+        $this->tokens[] = new Token($type, $value, $this->lineNumber, $start);
         $this->cursor = $offset;
         $this->current = $offset < $this->end ? $this->source[$offset] : null;
     }
@@ -677,7 +704,7 @@ class Lexer
 
         $value = substr($this->source, $this->cursor, $offset + 1 - $this->cursor);
 
-        $this->pushToken(TokenType::String, $value);
+        $this->pushToken(TokenType::String, $this->cursor, $value);
         $this->skip(strlen($value));
     }
 
@@ -699,7 +726,7 @@ class Lexer
 
         $value = substr($this->source, $start, $offset - $start);
 
-        $this->pushToken(TokenType::Number, $value);
+        $this->pushToken(TokenType::Number, $start, $value);
         $this->skip($offset - $start);
     }
 

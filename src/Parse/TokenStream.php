@@ -18,6 +18,9 @@ class TokenStream
 
     protected int $end;
 
+    // The parsers take the stream per call instead of holding it: a back
+    // reference would keep every stream and its tokens alive until the cycle
+    // collector runs.
     protected ?ExpressionParser $expressionParser = null;
 
     protected ?ArgumentParser $argumentParser = null;
@@ -211,7 +214,7 @@ class TokenStream
      */
     public function expression(): mixed
     {
-        return ($this->expressionParser ??= new ExpressionParser($this))->parseExpression();
+        return ($this->expressionParser ??= new ExpressionParser)->parseExpression($this);
     }
 
     /**
@@ -229,12 +232,12 @@ class TokenStream
      */
     public function argument(): mixed
     {
-        return ($this->argumentParser ??= new ArgumentParser($this))->parseArgument();
+        return ($this->argumentParser ??= new ArgumentParser)->parseArgument($this);
     }
 
     public function variable(): Variable
     {
-        return ($this->variableParser ??= new VariableParser($this))->parseVariable();
+        return ($this->variableParser ??= new VariableParser)->parseVariable($this);
     }
 
     public function toArray(): array

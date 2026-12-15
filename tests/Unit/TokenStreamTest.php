@@ -1,6 +1,7 @@
 <?php
 
 use Keepsuit\Liquid\Exceptions\SyntaxException;
+use Keepsuit\Liquid\Parse\ParseContext;
 use Keepsuit\Liquid\Parse\Token;
 use Keepsuit\Liquid\Parse\TokenType;
 
@@ -188,4 +189,20 @@ test('nested slices preserve current and relative bounds', function () {
     expect($nested->isEnd())->toBeTrue()
         ->and($tokenStream->current()?->type)->toBe(TokenType::VariableEnd);
     expect(fn () => $nested->consume())->toThrow(SyntaxException::class);
+});
+
+test('tokens are freed without the cycle collector once parsing ends', function () {
+    $context = new ParseContext;
+
+    $tokenized = WeakReference::create($context->tokenize('{{ a }}')->consume());
+    expect($tokenized->get())->toBeNull();
+
+    $stream = $context->tokenize('{{ a.b | c: d, e: (1..2) }}{% if f == "g" %}h{% else %}{{ i[j] }}{% endif %}');
+    $parsed = WeakReference::create($stream->current());
+
+    // Kept in a variable so the assertion also proves the parsed template holds no tokens.
+    $template = $context->parse($stream);
+    unset($stream);
+
+    expect($parsed->get())->toBeNull();
 });

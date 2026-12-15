@@ -13,32 +13,28 @@ use Keepsuit\Liquid\Exceptions\SyntaxException;
  */
 class ArgumentParser
 {
-    public function __construct(
-        protected TokenStream $tokenStream
-    ) {}
-
     /**
      * @return Argument
      *
      * @throws SyntaxException
      */
-    public function parseArgument(): mixed
+    public function parseArgument(TokenStream $tokenStream): mixed
     {
-        if ($this->tokenStream->isEnd()) {
+        if ($tokenStream->isEnd()) {
             throw SyntaxException::unexpectedEndOfTemplate();
         }
 
         if (
-            $this->tokenStream->look(TokenType::Identifier)
-            && $this->tokenStream->look(TokenType::Colon, 1)
+            $tokenStream->look(TokenType::Identifier)
+            && $tokenStream->look(TokenType::Colon, 1)
         ) {
-            $identifier = $this->tokenStream->consume(TokenType::Identifier);
-            $this->tokenStream->consume(TokenType::Colon);
+            $identifier = $tokenStream->consume(TokenType::Identifier);
+            $tokenStream->consume(TokenType::Colon);
 
-            return [$identifier->data => $this->parseRequiredExpression()];
+            return [$identifier->data => $this->parseRequiredExpression($tokenStream)];
         }
 
-        return $this->parseRequiredExpression();
+        return $this->parseRequiredExpression($tokenStream);
     }
 
     /**
@@ -46,12 +42,12 @@ class ArgumentParser
      *
      * @throws SyntaxException
      */
-    protected function parseRequiredExpression(): mixed
+    protected function parseRequiredExpression(TokenStream $tokenStream): mixed
     {
-        if ($this->tokenStream->isEnd() || $this->tokenStream->look(TokenType::VariableEnd)) {
+        if ($tokenStream->isEnd() || $tokenStream->look(TokenType::VariableEnd)) {
             throw SyntaxException::unexpectedEndOfTemplate();
         }
 
-        return $this->tokenStream->expression();
+        return $tokenStream->expression();
     }
 }

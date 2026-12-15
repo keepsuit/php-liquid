@@ -28,18 +28,14 @@ class ExpressionParser
         'empty' => Literal::Empty,
     ];
 
-    public function __construct(
-        protected TokenStream $tokenStream
-    ) {}
-
     /**
      * @return Expression
      *
      * @throws SyntaxException
      */
-    public function parseExpression(): mixed
+    public function parseExpression(TokenStream $tokenStream): mixed
     {
-        $token = $this->tokenStream->current();
+        $token = $tokenStream->current();
 
         if ($token === null) {
             return null;
@@ -51,10 +47,10 @@ class ExpressionParser
 
         try {
             return match ($token->type) {
-                TokenType::OpenRound => $this->parseRange(),
-                TokenType::String => $this->parseString(),
-                TokenType::Number => $this->parseNumber(),
-                TokenType::Identifier => array_key_exists($token->data, self::LITERALS) ? $this->parseLiteral() : $this->parseVariable(),
+                TokenType::OpenRound => $this->parseRange($tokenStream),
+                TokenType::String => $this->parseString($tokenStream),
+                TokenType::Number => $this->parseNumber($tokenStream),
+                TokenType::Identifier => array_key_exists($token->data, self::LITERALS) ? $this->parseLiteral($tokenStream) : $this->parseVariable($tokenStream),
                 TokenType::VariableEnd => null,
                 default => throw SyntaxException::invalidExpression($token->data),
             };
@@ -63,10 +59,10 @@ class ExpressionParser
         }
     }
 
-    protected function parseVariable(): VariableLookup
+    protected function parseVariable(TokenStream $tokenStream): VariableLookup
     {
-        $name = $this->tokenStream->consume(TokenType::Identifier)->data;
-        $lookups = $this->parseVariableLookups($name);
+        $name = $tokenStream->consume(TokenType::Identifier)->data;
+        $lookups = $this->parseVariableLookups($tokenStream, $name);
 
         return new VariableLookup(
             name: $name,
@@ -77,18 +73,18 @@ class ExpressionParser
     /**
      * @throws SyntaxException
      */
-    protected function parseVariableLookups(string $variableName): array
+    protected function parseVariableLookups(TokenStream $tokenStream, string $variableName): array
     {
         $lookups = [];
 
         while (true) {
-            if ($this->tokenStream->consumeOrFalse(TokenType::Dot)) {
-                $lookups[] = $this->tokenStream->consume(TokenType::Identifier)->data;
+            if ($tokenStream->consumeOrFalse(TokenType::Dot)) {
+                $lookups[] = $tokenStream->consume(TokenType::Identifier)->data;
 
                 continue;
             }
-            if ($this->tokenStream->consumeOrFalse(TokenType::OpenSquare)) {
-                $expression = $this->tokenStream->expression();
+            if ($tokenStream->consumeOrFalse(TokenType::OpenSquare)) {
+                $expression = $tokenStream->expression();
                 $lookups[] = match (true) {
                     is_string($expression) && in_array($expression, VariableLookup::FILTER_METHODS, true) => new BracketKey($expression),
                     is_string($expression), is_int($expression), $expression instanceof VariableLookup => $expression,
@@ -100,7 +96,7 @@ class ExpressionParser
                         default => (string) $expression
                     })),
                 };
-                $this->tokenStream->consume(TokenType::CloseSquare);
+                $tokenStream->consume(TokenType::CloseSquare);
 
                 continue;
             }
@@ -111,16 +107,16 @@ class ExpressionParser
         return $lookups;
     }
 
-    protected function parseRange(): RangeLookup
+    protected function parseRange(TokenStream $tokenStream): RangeLookup
     {
         try {
-            $this->tokenStream->consume(TokenType::OpenRound);
+            $tokenStream->consume(TokenType::OpenRound);
 
-            $start = $this->tokenStream->expression();
-            $this->tokenStream->consume(TokenType::DotDot);
-            $end = $this->tokenStream->expression();
+            $start = $tokenStream->expression();
+            $tokenStream->consume(TokenType::DotDot);
+            $end = $tokenStream->expression();
 
-            $this->tokenStream->consume(TokenType::CloseRound);
+            $tokenStream->consume(TokenType::CloseRound);
         } catch (SyntaxException $exception) {
             throw new SyntaxException('Invalid range syntax, correct syntax is (start..end)');
         }
@@ -132,21 +128,21 @@ class ExpressionParser
      * The lexer keeps the surrounding quotes on String tokens and refuses to
      * close one with a different quote, so stripping the outer bytes is enough.
      */
-    protected function parseString(): string
+    protected function parseString(TokenStream $tokenStream): string
     {
-        return substr($this->tokenStream->consume(TokenType::String)->data, 1, -1);
+        return substr($tokenStream->consume(TokenType::String)->data, 1, -1);
     }
 
-    protected function parseNumber(): int|float
+    protected function parseNumber(TokenStream $tokenStream): int|float
     {
-        $token = $this->tokenStream->consume(TokenType::Number);
+        $token = $tokenStream->consume(TokenType::Number);
 
         return str_contains($token->data, '.') ? (float) $token->data : (int) $token->data;
     }
 
-    protected function parseLiteral(): mixed
+    protected function parseLiteral(TokenStream $tokenStream): mixed
     {
-        $token = $this->tokenStream->consume(TokenType::Identifier);
+        $token = $tokenStream->consume(TokenType::Identifier);
 
         return self::LITERALS[$token->data];
     }
