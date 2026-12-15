@@ -11,6 +11,8 @@ use Keepsuit\Liquid\Nodes\VariableLookup;
 
 /**
  * @phpstan-type Expression string|int|float|bool|Literal|VariableLookup|RangeLookup|null
+ *
+ * @internal
  */
 class ExpressionParser
 {

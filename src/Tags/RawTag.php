@@ -9,6 +9,9 @@ use Keepsuit\Liquid\Parse\TagParseContext;
 use Keepsuit\Liquid\Render\RenderContext;
 use Keepsuit\Liquid\TagBlock;
 
+/**
+ * @internal
+ */
 class RawTag extends TagBlock
 {
     protected Raw $body;

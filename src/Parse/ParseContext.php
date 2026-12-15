@@ -36,6 +36,7 @@ class ParseContext
 
     public readonly Environment $environment;
 
+    /** @internal Use Environment::newParseContext(). */
     public function __construct(
         ?Environment $environment = null,
     ) {

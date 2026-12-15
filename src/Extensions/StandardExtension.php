@@ -5,6 +5,9 @@ namespace Keepsuit\Liquid\Extensions;
 use Keepsuit\Liquid\Filters\StandardFilters;
 use Keepsuit\Liquid\Tags;
 
+/**
+ * @internal
+ */
 class StandardExtension extends Extension
 {
     public function getTags(): array

@@ -19,6 +19,8 @@ use Keepsuit\Liquid\Drop;
  * @property int $rindex The 1-based index of the current iteration, in reverse order.
  * @property int $rindex0 The 0-based index of the current iteration, in reverse order.
  * @property int $row The 1-based index of current row.
+ *
+ * @internal
  */
 class TableRowLoopDrop extends Drop
 {

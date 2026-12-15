@@ -12,6 +12,9 @@ use Keepsuit\Liquid\Nodes\Variable;
 use Keepsuit\Liquid\Tag;
 use Keepsuit\Liquid\TagBlock;
 
+/**
+ * @internal
+ */
 class Parser
 {
     protected TokenStream $tokenStream;

@@ -73,6 +73,8 @@ class FilterRegistry
 
     /**
      * @throws InvalidArgumentException|UndefinedFilterException|UndefinedVariableException
+     *
+     * @internal
      */
     public function invoke(RenderContext $context, string $filterName, mixed $value, array $args = []): mixed
     {

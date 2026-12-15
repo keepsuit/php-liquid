@@ -16,6 +16,8 @@ use Keepsuit\Liquid\Drop;
  * @property-read int              $length     The total number of iterations in the loop.
  * @property-read string           $name       The variable and collection names identifying the loop.
  * @property-read ForLoopDrop|null $parentloop The parent forloop object. If the current for loop isn’t nested inside another for loop, then null is returned.
+ *
+ * @internal
  */
 class ForLoopDrop extends Drop
 {

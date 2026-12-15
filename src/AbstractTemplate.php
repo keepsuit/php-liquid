@@ -5,6 +5,9 @@ namespace Keepsuit\Liquid;
 use Keepsuit\Liquid\Exceptions\LiquidException;
 use Keepsuit\Liquid\Render\RenderContext;
 
+/**
+ * @internal
+ */
 abstract class AbstractTemplate implements Template
 {
     public function __construct(

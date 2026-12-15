@@ -5,6 +5,9 @@ namespace Keepsuit\Liquid\Profiler;
 use Keepsuit\Liquid\Nodes\Node;
 use Keepsuit\Liquid\Render\RenderContext;
 
+/**
+ * @internal
+ */
 class ProfilerDisplayStartNode extends Node
 {
     public function __construct(

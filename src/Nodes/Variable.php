@@ -15,6 +15,8 @@ use Keepsuit\Liquid\Support\FilterCoercion;
 
 /**
  * @phpstan-import-type Expression from ExpressionParser
+ *
+ * @internal
  */
 class Variable extends Node implements CanBeCompiled, CanBeEvaluated, CanBeStreamed, HasParseTreeVisitorChildren
 {

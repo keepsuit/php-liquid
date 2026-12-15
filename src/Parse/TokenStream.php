@@ -24,6 +24,7 @@ class TokenStream
 
     protected ?VariableParser $variableParser = null;
 
+    /** @internal */
     public function __construct(
         /** @var Token[] */
         protected array $tokens,

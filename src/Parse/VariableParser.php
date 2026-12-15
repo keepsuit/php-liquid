@@ -5,6 +5,9 @@ namespace Keepsuit\Liquid\Parse;
 use Keepsuit\Liquid\Exceptions\SyntaxException;
 use Keepsuit\Liquid\Nodes\Variable;
 
+/**
+ * @internal
+ */
 class VariableParser
 {
     public function __construct(

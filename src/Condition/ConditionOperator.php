@@ -6,6 +6,9 @@ use Keepsuit\Liquid\Exceptions\SyntaxException;
 use Keepsuit\Liquid\Nodes\Literal;
 use Keepsuit\Liquid\Nodes\Range;
 
+/**
+ * @internal
+ */
 enum ConditionOperator
 {
     case Equal;

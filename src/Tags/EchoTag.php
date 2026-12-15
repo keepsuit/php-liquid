@@ -10,6 +10,9 @@ use Keepsuit\Liquid\Parse\TagParseContext;
 use Keepsuit\Liquid\Render\RenderContext;
 use Keepsuit\Liquid\Tag;
 
+/**
+ * @internal
+ */
 class EchoTag extends Tag implements HasParseTreeVisitorChildren
 {
     protected Variable $variable;

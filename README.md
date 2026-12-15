@@ -490,6 +490,11 @@ composer test:in-memory
 composer test:compiled
 ```
 
+## Versioning
+
+Changes that align template behaviour with Shopify Liquid ship in minor releases, while breaking changes to the PHP API require a major release.
+Classes and members marked `@internal` are not part of the PHP API and may change in any release.
+
 ## Changelog
 
 Please see [CHANGELOG](CHANGELOG.md) for more information on what has changed recently.

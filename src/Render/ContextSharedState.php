@@ -5,6 +5,9 @@ namespace Keepsuit\Liquid\Render;
 use Keepsuit\Liquid\Support\OutputsBag;
 use WeakMap;
 
+/**
+ * @internal
+ */
 class ContextSharedState
 {
     /**

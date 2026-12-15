@@ -16,6 +16,8 @@ use Keepsuit\Liquid\Tag;
 
 /**
  * @phpstan-import-type Expression from ExpressionParser
+ *
+ * @internal
  */
 class AssignTag extends Tag implements CanBeCompiled, HasParseTreeVisitorChildren
 {

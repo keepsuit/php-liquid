@@ -5,6 +5,9 @@ namespace Keepsuit\Liquid\Tags;
 use Keepsuit\Liquid\Compiler\CompilerContext;
 use Keepsuit\Liquid\Render\RenderContext;
 
+/**
+ * @internal
+ */
 class DecrementTag extends IncrementTag
 {
     protected string $variableName;

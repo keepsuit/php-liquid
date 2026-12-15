@@ -9,6 +9,8 @@ use Keepsuit\Liquid\Support\MissingValue;
  * Proxy object that resolves property lookups through the current render context scope chain.
  * Intentionally does not implement IsContextAware: a SelfDrop passed across a render boundary
  * must keep its original context rather than being rebound to the partial's context.
+ *
+ * @internal
  */
 final class SelfDrop
 {

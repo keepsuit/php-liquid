@@ -7,6 +7,9 @@ use Keepsuit\Liquid\Condition\Condition;
 use Keepsuit\Liquid\Parse\TagParseContext;
 use Keepsuit\Liquid\Render\RenderContext;
 
+/**
+ * @internal
+ */
 class UnlessTag extends IfTag
 {
     protected ?Condition $unlessCondition;

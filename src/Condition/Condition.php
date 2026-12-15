@@ -9,6 +9,9 @@ use Keepsuit\Liquid\Nodes\BodyNode;
 use Keepsuit\Liquid\Render\RenderContext;
 use Keepsuit\Liquid\Support\Arr;
 
+/**
+ * @internal
+ */
 class Condition implements HasParseTreeVisitorChildren
 {
     protected ?ConditionsRelation $childRelation = null;

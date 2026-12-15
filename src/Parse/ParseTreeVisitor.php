@@ -7,6 +7,9 @@ use Keepsuit\Liquid\Contracts\HasParseTreeVisitorChildren;
 use Keepsuit\Liquid\Nodes\Node;
 use Keepsuit\Liquid\ParsedTemplate;
 
+/**
+ * @internal
+ */
 class ParseTreeVisitor
 {
     final public function __construct(

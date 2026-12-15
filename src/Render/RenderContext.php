@@ -74,6 +74,7 @@ final class RenderContext
 
     private readonly MissingValue $missingValue;
 
+    /** @internal Use Environment::newRenderContext(). */
     public function __construct(
         /**
          * Environment variables only available in the current context
@@ -142,7 +143,7 @@ final class RenderContext
         return array_shift($this->scopes) ?? [];
     }
 
-    /** @internal Paired by generated loops using try/finally. */
+    /** Must be paired with leaveScope(), in a finally block. */
     public function enterScope(): void
     {
         try {
@@ -153,7 +154,6 @@ final class RenderContext
         }
     }
 
-    /** @internal */
     public function leaveScope(): void
     {
         $this->pop();
@@ -368,11 +368,13 @@ final class RenderContext
         return $value;
     }
 
+    /** @internal */
     public function getSelfDrop(): SelfDrop
     {
         return $this->selfDrop ??= new SelfDrop($this);
     }
 
+    /** @internal */
     public function internalContextLookup(mixed $scope, int|string $key): mixed
     {
         if (is_array($scope)) {
@@ -484,11 +486,13 @@ final class RenderContext
         return $this->scopes[$index];
     }
 
+    /** @internal */
     public function pushInterrupt(Interrupt $interrupt): void
     {
         $this->interrupts[] = $interrupt;
     }
 
+    /** @internal */
     public function popInterrupt(): ?Interrupt
     {
         return array_pop($this->interrupts);

@@ -2,4 +2,7 @@
 
 namespace Keepsuit\Liquid\Support;
 
-class MissingValue {}
+/**
+ * @internal
+ */
+final class MissingValue {}

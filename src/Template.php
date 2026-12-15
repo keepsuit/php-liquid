@@ -13,6 +13,7 @@ interface Template
      */
     public function stream(RenderContext $context): \Generator;
 
+    /** @internal */
     public function getState(): TemplateSharedState;
 
     /**

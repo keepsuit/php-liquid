@@ -4,6 +4,9 @@ namespace Keepsuit\Liquid\Parse;
 
 use Keepsuit\Liquid\Exceptions\SyntaxException;
 
+/**
+ * @internal
+ */
 class Lexer
 {
     private const WHITESPACE = " \t\n\r\v\f";

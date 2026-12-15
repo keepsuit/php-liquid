@@ -13,6 +13,9 @@ use Keepsuit\Liquid\Render\RenderContext;
 use Keepsuit\Liquid\Tag;
 use Keepsuit\Liquid\TagBlock;
 
+/**
+ * @internal
+ */
 class LiquidTag extends Tag implements CanBeCompiled
 {
     protected BodyNode $body;

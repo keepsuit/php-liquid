@@ -26,19 +26,28 @@ class Drop implements IsContextAware
     {
         $result = [];
 
-        foreach ($this->getMetadata()->properties as $property) {
-            $result[Str::snake($property)] = $this->{$property};
-        }
-
-        foreach ($this->getMetadata()->dynamicProperties as $property) {
-            $result[Str::snake($property)] = $this->{$property};
-        }
-
-        foreach ($this->getMetadata()->invokableMethods as $method) {
-            $result[Str::snake($method)] = $this->{$method};
+        foreach ($this->serializableMembers() as $key => $member) {
+            $result[$key] = $this->{$member};
         }
 
         return $result;
+    }
+
+    /**
+     * Members read by toArray(), keyed by the name they are exported under.
+     *
+     * @return array<string, string>
+     */
+    protected function serializableMembers(): array
+    {
+        $metadata = $this->getMetadata();
+        $members = [];
+
+        foreach ([...$metadata->properties, ...$metadata->dynamicProperties, ...$metadata->invokableMethods] as $member) {
+            $members[Str::snake($member)] = $member;
+        }
+
+        return $members;
     }
 
     public function __toString(): string
@@ -83,6 +92,7 @@ class Drop implements IsContextAware
         return null;
     }
 
+    /** @internal */
     protected function getMetadata(): DropMetadata
     {
         return $this->metadata ??= DropMetadata::init($this);

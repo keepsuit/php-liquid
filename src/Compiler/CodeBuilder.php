@@ -2,6 +2,9 @@
 
 namespace Keepsuit\Liquid\Compiler;
 
+/**
+ * @internal
+ */
 class CodeBuilder
 {
     protected int $indentLevel = 0;

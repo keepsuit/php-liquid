@@ -17,6 +17,8 @@ use Keepsuit\Liquid\TagBlock;
 
 /**
  * @phpstan-import-type Expression from ExpressionParser
+ *
+ * @internal
  */
 class CaseTag extends TagBlock implements CanBeCompiled, CanBeStreamed
 {

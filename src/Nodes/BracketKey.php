@@ -8,6 +8,8 @@ use Keepsuit\Liquid\Contracts\CanBeExported;
 /**
  * A `size`, `first` or `last` key written in brackets (`a["size"]`): it is looked up as a
  * plain key, never as the pseudo-property that dot notation (`a.size`) resolves to.
+ *
+ * @internal
  */
 final class BracketKey implements \Stringable, CanBeExported
 {
