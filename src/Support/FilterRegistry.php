@@ -37,7 +37,7 @@ class FilterRegistry
     }
 
     /**
-     * Remove only filters still owned by this provider. Previously overridden filters are not restored.
+     * Filters this provider had overridden are not restored.
      *
      * @param  class-string<FiltersProvider>  $filtersClass
      */
@@ -47,9 +47,10 @@ class FilterRegistry
             return $this;
         }
 
-        $filtersClass = (new \ReflectionClass($filtersClass))->getName();
+        // Class names are case-insensitive, but ::class comparison is not.
+        $canonicalClass = (new \ReflectionClass($filtersClass))->getName();
         foreach ($this->filters as $key => [$provider]) {
-            if ($provider::class === $filtersClass) {
+            if ($provider::class === $canonicalClass) {
                 unset($this->filters[$key]);
             }
         }
