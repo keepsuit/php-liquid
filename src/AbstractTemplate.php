@@ -29,7 +29,6 @@ abstract class AbstractTemplate implements Template
     protected function persistContext(RenderContext $context): void
     {
         $this->state->errors = $context->getErrors();
-        $this->state->outputs = $context->getOutputs();
     }
 
     protected function attachTemplateName(LiquidException $exception): void
