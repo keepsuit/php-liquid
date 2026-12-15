@@ -1,6 +1,7 @@
 <?php
 
 use Keepsuit\Liquid\Compiler\CompiledTemplate;
+use Keepsuit\Liquid\Compiler\Compiler;
 use Keepsuit\Liquid\EnvironmentFactory;
 use Keepsuit\Liquid\ParsedTemplate;
 use Keepsuit\Liquid\TemplatesCache\CompiledTemplatesCache;
@@ -99,7 +100,7 @@ test('compiled cache follows the filesystem memory retention option', function (
 test('artifacts that do not return a compiled template are cache misses and can be rebuilt', function () {
     $cache = new CompiledTemplatesCache($this->tempDir, keepInMemory: false);
     $cache->clear();
-    $artifactPath = $this->tempDir.'/'.hash('sha256', 'hello').'.php';
+    $artifactPath = $this->tempDir.'/'.hash('sha256', Compiler::FORMAT_VERSION."\0hello").'.php';
     file_put_contents($artifactPath, '<?php return false;');
 
     expect($cache->has('hello'))->toBeTrue()
@@ -136,7 +137,7 @@ test('an artifact removed between existence check and load is a cache miss', fun
 test('artifacts that fail to load surface the error', function (string $source, string $exception) {
     $cache = new CompiledTemplatesCache($this->tempDir, keepInMemory: false);
     $cache->clear();
-    file_put_contents($this->tempDir.'/'.hash('sha256', 'hello').'.php', $source);
+    file_put_contents($this->tempDir.'/'.hash('sha256', Compiler::FORMAT_VERSION."\0hello").'.php', $source);
 
     try {
         expect(fn () => $cache->get('hello'))->toThrow($exception);
@@ -189,3 +190,27 @@ test('compiled cache rejects outputs that cannot be serialized', function (Closu
     'closure' => [fn () => fn () => fn () => 1],
     'resource' => [fn () => fn () => fopen('php://memory', 'r')],
 ]);
+
+test('compiled cache ignores artifacts written under another format version', function () {
+    $template = EnvironmentFactory::new()->build()->parseString('Hello');
+    $current = new CompiledTemplatesCache($this->tempDir);
+    $next = new class($this->tempDir) extends CompiledTemplatesCache
+    {
+        protected function formatVersion(): string
+        {
+            return 'next';
+        }
+    };
+
+    $current->set('hello', $template);
+
+    expect($current->has('hello'))->toBeTrue()
+        ->and($current->get('hello'))->toBeInstanceOf(CompiledTemplate::class)
+        ->and($next->has('hello'))->toBeFalse()
+        ->and($next->get('hello'))->toBeNull();
+
+    $next->set('hello', $template);
+
+    expect($next->get('hello'))->toBeInstanceOf(CompiledTemplate::class)
+        ->and($current->has('hello'))->toBeTrue();
+});

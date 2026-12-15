@@ -142,9 +142,11 @@ echo $template->render($environment->newRenderContext(data: ['name' => 'John']))
 The first miss returns a parsed template; disk hits return a compiled template. With
 `keepInMemory: true` (the default), compiled templates stay in memory for the cache
 instance once loaded; templates written on a miss are loaded by the next hit.
-Use `remove($name)` or `clear()` when templates change or the library is upgraded.
+Artifacts are keyed by `Compiler::FORMAT_VERSION`, so a library upgrade that bumps it
+recompiles automatically; artifacts of older versions stay on disk until `clear()`.
+Use `remove($name)` or `clear()` when template sources change.
 For manual artifact management, call `Environment::compile($parsedTemplate, $path)`
-and load the result with `require $path`.
+and load the result with `require $path`; keeping those artifacts current is up to the caller.
 
 Loaded artifacts also support `stream()`. Compiled artifact classes remain loaded for the
 lifetime of a long-running worker.
