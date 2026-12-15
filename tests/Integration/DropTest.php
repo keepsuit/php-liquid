@@ -1,5 +1,6 @@
 <?php
 
+use Keepsuit\Liquid\Attributes\DropDynamicProperties;
 use Keepsuit\Liquid\Attributes\Hidden;
 use Keepsuit\Liquid\Drop;
 use Keepsuit\Liquid\Environment;
@@ -153,6 +154,21 @@ test('drop toArray dynamic properties', function () {
     expect($drop->toArray())
         ->toHaveKeys(['length', 'index', 'index0', 'rindex', 'rindex0', 'first', 'last', 'name'])
         ->not->toHaveKey('context');
+});
+
+test('dynamic properties from named and repeated attributes', function () {
+    $drop = new class extends Drop
+    {
+        #[DropDynamicProperties(properties: ['colour'])]
+        #[DropDynamicProperties(['size'])]
+        protected function liquidMethodMissing(string $name): mixed
+        {
+            return $name;
+        }
+    };
+
+    expect($drop->toArray())->toBe(['colour' => 'colour', 'size' => 'size']);
+    expect(renderTemplate('{{ drop.colour }}', ['drop' => $drop]))->toBe('colour');
 });
 
 test('drop metadata', function () {
