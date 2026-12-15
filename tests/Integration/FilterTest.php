@@ -145,9 +145,14 @@ describe('rendering with template backends', function () {
         );
     });
 
-    test('reports an unknown named filter argument as a Liquid error', function (bool $compiled) {
+    test('reports invalid named filter arguments as Liquid errors', function (bool $compiled) {
         expect(fn () => renderTemplate("{{ 'abc' | truncate: 2, foo: 1 }}", compiled: $compiled))
             ->toThrow(InvalidArgumentException::class, 'Unknown named argument "foo" for filter "truncate".');
+        expect(fn () => renderTemplate("{{ 'abc' | truncate: 2, input: 1 }}", compiled: $compiled))
+            ->toThrow(InvalidArgumentException::class, 'Unknown named argument "input" for filter "truncate".');
+        expect(fn () => renderTemplate("{{ 'abc' | truncate: 2, length: 1 }}", compiled: $compiled))
+            ->toThrow(InvalidArgumentException::class, 'Named argument "length" for filter "truncate" is already given by position.');
+        expect(renderTemplate("{{ 'abcdef' | truncate: 5, ellipsis: '!' }}", compiled: $compiled))->toBe('abcd!');
     });
 
     test('can parse data keyword args', function (bool $compiled) {

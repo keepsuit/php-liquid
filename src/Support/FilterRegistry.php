@@ -13,7 +13,7 @@ use Keepsuit\Liquid\Render\RenderContext;
 class FilterRegistry
 {
     /**
-     * @var array<string,array{0:FiltersProvider,1:string}>
+     * @var array<string,array{0:FiltersProvider,1:string,2:list<string>|null}>
      */
     protected array $filters = [];
 
@@ -30,7 +30,13 @@ class FilterRegistry
 
         $instance = new $filtersClass;
         foreach ($filters as $filter => $method) {
-            $this->filters[$filter] = [$instance, $method];
+            // A variadic parameter collects any keyword argument, so its names are not checked.
+            $namedParameters = $method->isVariadic() ? null : array_map(
+                fn (\ReflectionParameter $parameter) => $parameter->getName(),
+                array_slice($method->getParameters(), 1),
+            );
+
+            $this->filters[$filter] = [$instance, $method->getName(), $namedParameters];
         }
 
         return $this;
@@ -79,30 +85,14 @@ class FilterRegistry
         $filter = $this->filters[$filterName] ?? null;
 
         if ($filter !== null) {
+            $this->assertNamedArguments($filterName, $filter[2], $args);
+
             try {
                 $instance = $filter[0];
                 $method = $filter[1];
 
                 if ($instance instanceof IsContextAware) {
                     $instance->setContext($context);
-                }
-
-                $namedArguments = array_filter(array_keys($args), is_string(...));
-                if ($namedArguments !== []) {
-                    $signature = new \ReflectionMethod($instance, $method);
-                    if (! $signature->isVariadic()) {
-                        $parameterNames = array_map(
-                            static fn (\ReflectionParameter $parameter): string => $parameter->getName(),
-                            $signature->getParameters(),
-                        );
-                        foreach ($namedArguments as $argument) {
-                            if (! in_array($argument, $parameterNames, true)) {
-                                throw new InvalidArgumentException(
-                                    sprintf('Unknown named argument "%s" for filter "%s".', $argument, $filterName),
-                                );
-                            }
-                        }
-                    }
                 }
 
                 return $instance->{$method}($value, ...$args);
@@ -123,8 +113,38 @@ class FilterRegistry
     }
 
     /**
+     * @param  list<string>|null  $namedParameters
+     *
+     * @throws InvalidArgumentException
+     */
+    protected function assertNamedArguments(string $filterName, ?array $namedParameters, array $args): void
+    {
+        if ($namedParameters === null || array_is_list($args)) {
+            return;
+        }
+
+        $positionalCount = count(array_filter(array_keys($args), is_int(...)));
+
+        foreach (array_keys($args) as $argument) {
+            if (is_int($argument)) {
+                continue;
+            }
+
+            $position = array_search($argument, $namedParameters, true);
+
+            if ($position === false) {
+                throw new InvalidArgumentException(sprintf('Unknown named argument "%s" for filter "%s".', $argument, $filterName));
+            }
+
+            if ($position < $positionalCount) {
+                throw new InvalidArgumentException(sprintf('Named argument "%s" for filter "%s" is already given by position.', $argument, $filterName));
+            }
+        }
+    }
+
+    /**
      * @param  class-string<FiltersProvider>  $filtersClass
-     * @return array<string,string>
+     * @return array<string,\ReflectionMethod>
      */
     protected function extractFiltersFromClass(string $filtersClass): array
     {
@@ -144,7 +164,7 @@ class FilterRegistry
                 continue;
             }
 
-            $filters[Str::snake($method->getName())] = $method->getName();
+            $filters[Str::snake($method->getName())] = $method;
         }
 
         return $filters;
