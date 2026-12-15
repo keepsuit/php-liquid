@@ -18,6 +18,7 @@ Liquid is a template engine with interesting advantages:
 
 |    PHP Liquid | Shopify Liquid |
 | ------------: | -------------: |
+|          v1.0 |          v5.14 |
 |         v0.14 |          v5.14 |
 | v0.11 - v0.13 |          v5.13 |
 |         v0.10 |          v5.12 |
