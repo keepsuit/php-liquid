@@ -103,7 +103,7 @@ class Lexer
             $offset += strcspn($this->source, '{', $offset);
 
             if ($offset >= $this->end) {
-                $this->pushToken(TokenType::TextData, substr($this->source, $this->cursor));
+                $this->pushToken(TokenType::TextData, $this->cursor, substr($this->source, $this->cursor));
                 $this->skip($this->end - $this->cursor);
 
                 return;
@@ -122,7 +122,7 @@ class Lexer
 
         // An opening trim marker belongs to the delimiter and trims the text
         // immediately before it.
-        $this->pushToken(TokenType::TextData, $trim ? rtrim($text) : $text);
+        $this->pushToken(TokenType::TextData, $this->cursor, $trim ? rtrim($text) : $text);
         $this->skip($offset - $this->cursor + 2 + ($trim ? 1 : 0));
 
         if ($next === '%') {
@@ -136,14 +136,14 @@ class Lexer
                 return;
             }
 
-            $this->pushToken(TokenType::BlockStart);
+            $this->pushToken(TokenType::BlockStart, $offset);
             $this->state = LexerState::Block;
             $this->currentVarBlockLine = $this->lineNumber;
 
             return;
         }
 
-        $this->pushToken(TokenType::VariableStart);
+        $this->pushToken(TokenType::VariableStart, $offset);
         $this->state = LexerState::Variable;
         $this->currentVarBlockLine = $this->lineNumber;
     }
@@ -163,7 +163,7 @@ class Lexer
 
         $terminator = $this->terminatorLength(self::VARIABLE_END);
         if ($terminator !== null) {
-            $this->tokens[] = new Token(TokenType::VariableEnd, '', $lineNumber);
+            $this->tokens[] = new Token(TokenType::VariableEnd, '', $lineNumber, $this->cursor);
             $this->skip($terminator);
             $this->state = LexerState::Data;
 
@@ -216,6 +216,7 @@ class Lexer
             }
         }
 
+        $terminatorStart = $this->cursor;
         $this->skip($terminator);
 
         $isRawBodyTag = $tag !== null && isset($this->rawBodyTags[$tag->data]);
@@ -236,7 +237,7 @@ class Lexer
 
             array_pop($this->tokens);
         } else {
-            $this->pushToken(TokenType::BlockEnd);
+            $this->pushToken(TokenType::BlockEnd, $terminatorStart);
         }
 
         $this->state = LexerState::Data;
@@ -276,19 +277,19 @@ class Lexer
                 ? $this->lexNumber()
                 : $this->pushPunctuation(TokenType::Dash),
             '=' => $this->comesNext('==')
-                ? $this->pushToken(TokenType::Comparison, $this->consume(2))
+                ? $this->pushToken(TokenType::Comparison, $this->cursor, $this->consume(2))
                 : $this->pushPunctuation(TokenType::Equals),
             '!' => $this->comesNext('!=')
-                ? $this->pushToken(TokenType::Comparison, $this->consume(2))
+                ? $this->pushToken(TokenType::Comparison, $this->cursor, $this->consume(2))
                 : throw SyntaxException::unexpectedCharacter('!'),
             '<' => $this->comesNext('<>') || $this->comesNext('<=')
-                ? $this->pushToken(TokenType::Comparison, $this->consume(2))
+                ? $this->pushToken(TokenType::Comparison, $this->cursor, $this->consume(2))
                 : $this->pushPunctuation(TokenType::Comparison),
             '>' => $this->comesNext('>=')
-                ? $this->pushToken(TokenType::Comparison, $this->consume(2))
+                ? $this->pushToken(TokenType::Comparison, $this->cursor, $this->consume(2))
                 : $this->pushPunctuation(TokenType::Comparison),
             '.' => $this->comesNext('..')
-                ? $this->pushToken(TokenType::DotDot, $this->consume(2))
+                ? $this->pushToken(TokenType::DotDot, $this->cursor, $this->consume(2))
                 : $this->pushPunctuation(TokenType::Dot),
             '|' => $this->pushPunctuation(TokenType::Pipe),
             ':' => $this->pushPunctuation(TokenType::Colon),
@@ -337,9 +338,10 @@ class Lexer
         // Leave the closing tag at the cursor: the normal Data/Block flow still
         // needs to emit its tokens for the parser.
         $rawBody = substr($this->source, $this->cursor, $endTag['start'] - $this->cursor);
+        $rawStart = $this->cursor;
         $this->skip($endTag['start'] - $this->cursor);
 
-        $this->pushToken(TokenType::RawData, $rawBody);
+        $this->pushToken(TokenType::RawData, $rawStart, $rawBody);
     }
 
     protected function lexComment(): void
@@ -443,13 +445,13 @@ class Lexer
         $this->skip($start - $this->cursor);
     }
 
-    protected function pushToken(TokenType $type, string $value = ''): void
+    protected function pushToken(TokenType $type, int $offset, string $value = ''): void
     {
         if ($type === TokenType::TextData && $value === '') {
             return;
         }
 
-        $this->tokens[] = new Token($type, $value, $this->lineNumber);
+        $this->tokens[] = new Token($type, $value, $this->lineNumber, $offset);
     }
 
     /**
@@ -462,7 +464,7 @@ class Lexer
     protected function pushPunctuation(TokenType $type): void
     {
         $cursor = $this->cursor;
-        $this->tokens[] = new Token($type, $this->source[$cursor], $this->lineNumber);
+        $this->tokens[] = new Token($type, $this->source[$cursor], $this->lineNumber, $cursor);
 
         $cursor++;
         $this->cursor = $cursor;
@@ -658,7 +660,7 @@ class Lexer
         // Identifiers are the most common token and can never span a newline, so
         // advance directly rather than paying for pushToken() + skip() and the
         // newline scan skip() would run.
-        $this->tokens[] = new Token($type, $value, $this->lineNumber);
+        $this->tokens[] = new Token($type, $value, $this->lineNumber, $start);
         $this->cursor = $offset;
         $this->current = $offset < $this->end ? $this->source[$offset] : null;
     }
@@ -677,7 +679,7 @@ class Lexer
 
         $value = substr($this->source, $this->cursor, $offset + 1 - $this->cursor);
 
-        $this->pushToken(TokenType::String, $value);
+        $this->pushToken(TokenType::String, $this->cursor, $value);
         $this->skip(strlen($value));
     }
 
@@ -699,7 +701,7 @@ class Lexer
 
         $value = substr($this->source, $start, $offset - $start);
 
-        $this->pushToken(TokenType::Number, $value);
+        $this->pushToken(TokenType::Number, $start, $value);
         $this->skip($offset - $start);
     }
 
