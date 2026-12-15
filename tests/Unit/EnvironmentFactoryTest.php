@@ -68,3 +68,20 @@ test('default render options settings', function () {
         ->defaultRenderContextOptions->strictVariables->toBeTrue()
         ->defaultRenderContextOptions->strictFilters->toBeTrue();
 });
+
+test('deleting a filter provider keeps filters overridden by another provider', function () {
+    $override = new class extends \Keepsuit\Liquid\Filters\FiltersProvider
+    {
+        public function upcase(string $input): string
+        {
+            return 'custom: '.$input;
+        }
+    };
+
+    $environment = EnvironmentFactory::new()->registerFilters($override::class)->build();
+    $registry = $environment->filterRegistry;
+    $registry->delete(\Keepsuit\Liquid\Filters\StandardFilters::class);
+
+    expect($registry->invoke($environment->newRenderContext(), 'upcase', 'abc'))->toBe('custom: abc');
+    expect($registry->has('downcase'))->toBeFalse();
+});
