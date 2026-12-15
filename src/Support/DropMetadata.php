@@ -4,12 +4,12 @@ namespace Keepsuit\Liquid\Support;
 
 use Keepsuit\Liquid\Attributes\Cache;
 use Keepsuit\Liquid\Attributes\DropDynamicProperties;
+use Keepsuit\Liquid\Attributes\Expose;
 use Keepsuit\Liquid\Attributes\Hidden;
 use Keepsuit\Liquid\Drop;
 use ReflectionClass;
 use ReflectionMethod;
 use ReflectionProperty;
-use Traversable;
 
 /**
  * @internal
@@ -109,19 +109,24 @@ final class DropMetadata
             (new ReflectionClass(Drop::class))->getMethods(ReflectionMethod::IS_PUBLIC)
         );
 
-        $blacklist = self::$dropBaseMethods;
-
-        if ($drop instanceof Traversable) {
-            $blacklist = [...$blacklist, 'current', 'next', 'key', 'valid', 'rewind'];
-        }
-
         $classReflection = new ReflectionClass($drop);
+
+        $builtinInterfaceMethods = [];
+        foreach ($classReflection->getInterfaces() as $interface) {
+            if ($interface->isInternal()) {
+                array_push($builtinInterfaceMethods, ...array_map(
+                    fn (ReflectionMethod $method) => $method->getName(),
+                    $interface->getMethods()
+                ));
+            }
+        }
 
         $publicMethods = array_filter(
             $classReflection->getMethods(ReflectionMethod::IS_PUBLIC),
             fn (ReflectionMethod $method) => ! $method->isStatic()
                 && $method->getAttributes(Hidden::class) === []
-                && ! in_array($method->getName(), $blacklist)
+                && ! in_array($method->getName(), self::$dropBaseMethods)
+                && ($method->getAttributes(Expose::class) !== [] || ! in_array($method->getName(), $builtinInterfaceMethods))
                 && ! str_starts_with($method->getName(), '__')
                 && $method->getNumberOfParameters() === 0
         );

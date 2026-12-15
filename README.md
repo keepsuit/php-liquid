@@ -251,6 +251,7 @@ Liquid provides some attributes to control the behavior of the drops:
 
 - `Hidden`: Hide the method or the property from the template, it cannot be accessed from liquid.
 - `Cache`: Cache the result of the method, it will be called only once and the result will be stored in the drop.
+- `Expose`: Expose a method declared by a PHP built-in interface (e.g. `Countable::count`, `JsonSerializable::jsonSerialize`), which are hidden from the template by default.
 
 ```php
 use Keepsuit\Liquid\Drop;
