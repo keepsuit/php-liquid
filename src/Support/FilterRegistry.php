@@ -68,7 +68,7 @@ class FilterRegistry
     }
 
     /**
-     * @throws UndefinedFilterException|UndefinedVariableException
+     * @throws InvalidArgumentException|UndefinedFilterException|UndefinedVariableException
      */
     public function invoke(RenderContext $context, string $filterName, mixed $value, array $args = []): mixed
     {
@@ -81,6 +81,24 @@ class FilterRegistry
 
                 if ($instance instanceof IsContextAware) {
                     $instance->setContext($context);
+                }
+
+                $namedArguments = array_filter(array_keys($args), is_string(...));
+                if ($namedArguments !== []) {
+                    $signature = new \ReflectionMethod($instance, $method);
+                    if (! $signature->isVariadic()) {
+                        $parameterNames = array_map(
+                            static fn (\ReflectionParameter $parameter): string => $parameter->getName(),
+                            $signature->getParameters(),
+                        );
+                        foreach ($namedArguments as $argument) {
+                            if (! in_array($argument, $parameterNames, true)) {
+                                throw new InvalidArgumentException(
+                                    sprintf('Unknown named argument "%s" for filter "%s".', $argument, $filterName),
+                                );
+                            }
+                        }
+                    }
                 }
 
                 return $instance->{$method}($value, ...$args);

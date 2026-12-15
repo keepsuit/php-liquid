@@ -3,6 +3,7 @@
 namespace Keepsuit\Liquid\Filters;
 
 use DateTime;
+use DateTimeInterface;
 use DateTimeZone;
 use Keepsuit\Liquid\Attributes\Hidden;
 use Keepsuit\Liquid\Condition\ConditionOperator;
@@ -221,7 +222,7 @@ class StandardFilters extends FiltersProvider
      *   %Z - Time zone name
      *   %% - Literal ``%'' character
      */
-    public function date(DateTime|string|int|float|bool|null $input, ?string $format = null): DateTime|string|int|float|bool|null
+    public function date(DateTimeInterface|string|int|float|bool|null $input, ?string $format = null): DateTimeInterface|string|int|float|bool|null
     {
         if ($input === null || $input === '' || is_float($input) || is_bool($input) || $format === null || $format === '') {
             return $input;
@@ -233,7 +234,7 @@ class StandardFilters extends FiltersProvider
 
         try {
             $date = match (true) {
-                $input instanceof DateTime => $input,
+                $input instanceof DateTimeInterface => $input,
                 is_int($input) || ctype_digit($input) => (new DateTime('@'.$input))->setTimezone(new DateTimeZone(date_default_timezone_get())),
                 default => new DateTime($input),
             };
