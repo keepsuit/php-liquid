@@ -3465,3 +3465,20 @@ test('range lookup subclasses are not exported as plain ranges', function () {
     expect((new RangeLookup(1, 3))->export($context))->toBeString()
         ->and((new CompilerSubclassedRangeLookup(1, 3))->export($context))->toBeNull();
 });
+
+class CompilerNextFormatVersion extends \Keepsuit\Liquid\Compiler\Compiler
+{
+    public const FORMAT_VERSION = 'next';
+}
+
+test('compiled class name depends on the compiler format version', function () {
+    $template = EnvironmentFactory::new()->build()->parseString('Hello {{ name }}');
+
+    $className = fn (string $source): string => preg_match('/final class (Template_\w+)/', $source, $matches) === 1 ? $matches[1] : '';
+
+    $current = $className((new \Keepsuit\Liquid\Compiler\Compiler)->compile($template));
+
+    expect($current)->not->toBe('')
+        ->and($className((new \Keepsuit\Liquid\Compiler\Compiler)->compile($template)))->toBe($current)
+        ->and($className((new CompilerNextFormatVersion)->compile($template)))->not->toBe($current);
+});

@@ -9,6 +9,11 @@ use Keepsuit\Liquid\ParsedTemplate;
 class Compiler
 {
     /**
+     * Bump when generated code depends on changed runtime helpers, so stale artifacts get a new class name.
+     */
+    public const FORMAT_VERSION = '1';
+
+    /**
      * Write a requireable compiled artifact; the generated source is not validated until it is loaded.
      */
     public function compileToFile(ParsedTemplate $template, string $compiledPath): void
@@ -105,7 +110,7 @@ class Compiler
 
         $className = 'Template_'.substr(hash(
             'xxh128',
-            $name.$body.$renderBody.implode('', $fallbackValueSource).implode('', $renderedBodies)
+            static::FORMAT_VERSION.$name.$body.$renderBody.implode('', $fallbackValueSource).implode('', $renderedBodies)
                 .implode('', $bodyContext->getImportedClasses()),
         ), 0, 32);
 
