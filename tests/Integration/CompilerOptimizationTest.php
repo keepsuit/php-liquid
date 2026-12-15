@@ -3,7 +3,6 @@
 use Keepsuit\Liquid\Compiler\CompiledTemplate;
 use Keepsuit\Liquid\Compiler\Compiler;
 use Keepsuit\Liquid\Compiler\CompilerContext;
-use Keepsuit\Liquid\Condition\Condition;
 use Keepsuit\Liquid\Contracts\CanBeCompiled;
 use Keepsuit\Liquid\EnvironmentFactory;
 use Keepsuit\Liquid\Nodes\Node;
@@ -151,7 +150,7 @@ test('compiled imports accept fully qualified class names', function (array $cla
     'colliding names' => [['\\First\\Value', 'First\\Value', '\\Second\\Value']],
 ]);
 
-test('compiled scalar comparisons retain runtime operator changes', function (string $literal, mixed $value) {
+test('compiled scalar comparisons skip the condition value wrapper', function (string $literal) {
     $environment = EnvironmentFactory::new()->build();
     $template = $environment->parseString('{% if '.$literal.' == '.$literal.' %}yes{% else %}no{% endif %}');
     $path = compilerOptimizationPath();
@@ -160,31 +159,19 @@ test('compiled scalar comparisons retain runtime operator changes', function (st
         $environment->compile($template, $path);
         expect(file_get_contents($path))->not->toContain('->conditionValue(');
         $compiled = require $path;
-        foreach ([false, true] as $result) {
-            foreach ([$template, $compiled] as $candidate) {
-                foreach (['render', 'stream'] as $method) {
-                    $calls = [];
-                    Condition::registerOperator('==', function ($left, $right) use (&$calls, $result): bool {
-                        $calls[] = [$left, $right];
-
-                        return $result;
-                    });
-                    $output = $candidate->$method($environment->newRenderContext());
-                    expect($method === 'render' ? $output : implode('', iterator_to_array($output)))->toBe($result ? 'yes' : 'no');
-                    expect($calls)->toBe([[$value, $value]]);
-                }
-            }
+        foreach ([$template, $compiled] as $candidate) {
+            expect($candidate->render($environment->newRenderContext()))->toBe('yes')
+                ->and(implode('', iterator_to_array($candidate->stream($environment->newRenderContext()))))->toBe('yes');
         }
     } finally {
-        Condition::deleteOperator('==');
         @unlink($path);
     }
 })->with([
-    'string' => ['"text"', 'text'],
-    'integer' => ['1', 1],
-    'float' => ['1.25', 1.25],
-    'boolean' => ['false', false],
-    'null' => ['nil', null],
+    'string' => ['"text"'],
+    'integer' => ['1'],
+    'float' => ['1.25'],
+    'boolean' => ['false'],
+    'null' => ['nil'],
 ]);
 
 test('compiled artifact identity includes imported class names', function () {

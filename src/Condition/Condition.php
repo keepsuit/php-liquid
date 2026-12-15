@@ -11,11 +11,6 @@ use Keepsuit\Liquid\Support\Arr;
 
 class Condition implements HasParseTreeVisitorChildren
 {
-    /**
-     * @var array<string, \Closure>
-     */
-    protected static array $customOperators = [];
-
     protected ?ConditionsRelation $childRelation = null;
 
     protected ?Condition $childCondition = null;
@@ -86,26 +81,7 @@ class Condition implements HasParseTreeVisitorChildren
     /** @internal */
     public static function compare(mixed $left, mixed $right, string $operator, ?ConditionOperator $parsedOperator): bool
     {
-        if (array_key_exists($operator, self::$customOperators)) {
-            return (bool) self::$customOperators[$operator]($left, $right);
-        }
-
         return ($parsedOperator ?? ConditionOperator::parse($operator))->evaluate($left, $right);
-    }
-
-    public static function registerOperator(string $operator, \Closure $closure): void
-    {
-        static::$customOperators[$operator] = $closure;
-    }
-
-    public static function deleteOperator(string $operator): void
-    {
-        unset(static::$customOperators[$operator]);
-    }
-
-    public static function resetOperators(): void
-    {
-        static::$customOperators = [];
     }
 
     public function and(Condition $childCondition): Condition
@@ -171,10 +147,6 @@ class Condition implements HasParseTreeVisitorChildren
 
         $left = $this->toLiquidValue($context->evaluate($left));
         $right = $this->toLiquidValue($context->evaluate($right));
-
-        if (array_key_exists($operator, static::$customOperators)) {
-            return (bool) static::$customOperators[$operator]($left, $right);
-        }
 
         return ($this->parsedOperator ??= ConditionOperator::parse($operator))->evaluate($left, $right);
     }

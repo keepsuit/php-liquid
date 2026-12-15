@@ -9,10 +9,6 @@ beforeEach(function () {
     $this->context = new RenderContext;
 });
 
-afterEach(function () {
-    Condition::resetOperators();
-});
-
 test('basic condition', function () {
     expect(new Condition(1, '==', 2))->evaluate($this->context)->toBeFalse();
     expect(new Condition(1, '==', 1))->evaluate($this->context)->toBeTrue();
@@ -151,23 +147,9 @@ test('and condition', function () {
     expect($a->evaluate(new RenderContext))->toBeFalse();
 });
 
-test('should allow custom operators', function () {
-    Condition::registerOperator('starts_with', fn (mixed $left, mixed $right) => str_starts_with($left, $right));
-
-    expect((new Condition('bob', 'starts_with', 'b'))->evaluate($this->context))->toBeTrue();
-    expect((new Condition('bob', 'starts_with', 'o'))->evaluate($this->context))->toBeFalse();
-});
-
-test('custom operators override cached built-in operators', function () {
-    $condition = new Condition(1, '==', 1);
-
-    expect($condition->evaluate($this->context))->toBeTrue();
-
-    Condition::registerOperator('==', fn (mixed $left, mixed $right) => false);
-    expect($condition->evaluate($this->context))->toBeFalse();
-
-    Condition::deleteOperator('==');
-    expect($condition->evaluate($this->context))->toBeTrue();
+test('unknown operator throws', function () {
+    expect(fn () => (new Condition('bob', 'starts_with', 'b'))->evaluate($this->context))
+        ->toThrow(SyntaxException::class, 'Unknown operator: starts_with');
 });
 
 test('compare two variable', function () {
