@@ -12,20 +12,6 @@ use Keepsuit\Liquid\Tests\Stubs\EnumerableDrop;
 use Keepsuit\Liquid\Tests\Stubs\ProductDrop;
 
 describe('rendering with template backends', function () {
-    test('dynamic properties declared with a named argument', function (bool $compiled) {
-        $drop = new class extends Drop
-        {
-            #[DropDynamicProperties(properties: ['colour'])]
-            protected function liquidMethodMissing(string $name): mixed
-            {
-                return 'blue';
-            }
-        };
-
-        expect($drop->toArray())->toHaveKey('colour', 'blue');
-        expect(renderTemplate('{{ drop.colour }}', ['drop' => $drop], compiled: $compiled))->toBe('blue');
-    });
-
     test('product drop', function (bool $compiled) {
         expect(renderTemplate('  ', ['product' => new ProductDrop], compiled: $compiled))->toBe('  ');
     });
@@ -168,6 +154,21 @@ test('drop toArray dynamic properties', function () {
     expect($drop->toArray())
         ->toHaveKeys(['length', 'index', 'index0', 'rindex', 'rindex0', 'first', 'last', 'name'])
         ->not->toHaveKey('context');
+});
+
+test('dynamic properties from named and repeated attributes', function () {
+    $drop = new class extends Drop
+    {
+        #[DropDynamicProperties(properties: ['colour'])]
+        #[DropDynamicProperties(['size'])]
+        protected function liquidMethodMissing(string $name): mixed
+        {
+            return $name;
+        }
+    };
+
+    expect($drop->toArray())->toBe(['colour' => 'colour', 'size' => 'size']);
+    expect(renderTemplate('{{ drop.colour }}', ['drop' => $drop]))->toBe('colour');
 });
 
 test('drop metadata', function () {
