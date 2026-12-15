@@ -3,6 +3,7 @@
 use Keepsuit\Liquid\Parse\TagParseContext;
 use Keepsuit\Liquid\Render\RenderContext;
 use Keepsuit\Liquid\Tag;
+use Keepsuit\Liquid\Tags\Custom\DynamicRenderTag;
 use Keepsuit\Liquid\Tests\Stubs\StubFileSystem;
 
 class OutputsPushTestTag extends Tag
@@ -39,15 +40,18 @@ test('render-time outputs do not accumulate across renders', function (bool $com
     }
 
     expect($template->getState()->outputs->all())->toBe(['parsed' => ['p']]);
-})->with(['in-memory' => false, 'compiled' => true]);
+})->with('template backends');
 
 test('render-time outputs of partials loaded lazily are kept per render', function (bool $compiled) {
     $environment = testEnvironmentFactory($compiled)
         ->registerTag(OutputsPushTestTag::class)
+        ->registerTag(DynamicRenderTag::class)
         ->setFilesystem(new StubFileSystem(partials: ['part' => '{% push_output %}']))
         ->setLazyParsing(true)
         ->build();
-    $template = testParseString($environment, '{% render "part" %}');
+    $template = testParseString($environment, "{% assign name = 'part' %}{% render name %}");
+
+    expect($environment->templatesCache->has('part'))->toBeFalse();
 
     foreach (range(1, 3) as $_) {
         $context = $environment->newRenderContext();
@@ -55,4 +59,4 @@ test('render-time outputs of partials loaded lazily are kept per render', functi
 
         expect($context->getOutputs()->all())->toBe(['parsed' => ['p'], 'rendered' => ['r']]);
     }
-})->with(['in-memory' => false, 'compiled' => true]);
+})->with('template backends');
