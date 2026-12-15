@@ -13,7 +13,7 @@ use Keepsuit\Liquid\Render\RenderContext;
 class FilterRegistry
 {
     /**
-     * @var array<string,array{0:FiltersProvider,1:string,2:list<string>|null}>
+     * @var array<string,array{0:FiltersProvider,1:string}>
      */
     protected array $filters = [];
 
@@ -30,13 +30,7 @@ class FilterRegistry
 
         $instance = new $filtersClass;
         foreach ($filters as $filter => $method) {
-            // A variadic parameter collects any keyword argument, so its names are not checked.
-            $namedParameters = $method->isVariadic() ? null : array_map(
-                fn (\ReflectionParameter $parameter) => $parameter->getName(),
-                array_slice($method->getParameters(), 1),
-            );
-
-            $this->filters[$filter] = [$instance, $method->getName(), $namedParameters];
+            $this->filters[$filter] = [$instance, $method];
         }
 
         return $this;
@@ -85,10 +79,6 @@ class FilterRegistry
         $filter = $this->filters[$filterName] ?? null;
 
         if ($filter !== null) {
-            if ($args !== [] && ! array_is_list($args)) {
-                $this->assertNamedArguments($filterName, $filter[2], $args);
-            }
-
             try {
                 $instance = $filter[0];
                 $method = $filter[1];
@@ -104,6 +94,13 @@ class FilterRegistry
                 }
 
                 throw $e;
+            } catch (\Error $e) {
+                // PHP rejects bad named arguments before the filter runs, so checking only here keeps valid calls free.
+                if (! array_is_list($args)) {
+                    $this->assertNamedArguments($filterName, new \ReflectionMethod($filter[0], $filter[1]), $args);
+                }
+
+                throw $e;
             }
         }
 
@@ -115,16 +112,18 @@ class FilterRegistry
     }
 
     /**
-     * @param  list<string>|null  $namedParameters
-     *
      * @throws InvalidArgumentException
      */
-    protected function assertNamedArguments(string $filterName, ?array $namedParameters, array $args): void
+    protected function assertNamedArguments(string $filterName, \ReflectionMethod $method, array $args): void
     {
-        if ($namedParameters === null) {
+        if ($method->isVariadic()) {
             return;
         }
 
+        $namedParameters = array_map(
+            fn (\ReflectionParameter $parameter) => $parameter->getName(),
+            array_slice($method->getParameters(), 1),
+        );
         $positionalCount = count(array_filter(array_keys($args), is_int(...)));
 
         foreach (array_keys($args) as $argument) {
@@ -146,7 +145,7 @@ class FilterRegistry
 
     /**
      * @param  class-string<FiltersProvider>  $filtersClass
-     * @return array<string,\ReflectionMethod>
+     * @return array<string,string>
      */
     protected function extractFiltersFromClass(string $filtersClass): array
     {
@@ -166,7 +165,7 @@ class FilterRegistry
                 continue;
             }
 
-            $filters[Str::snake($method->getName())] = $method;
+            $filters[Str::snake($method->getName())] = $method->getName();
         }
 
         return $filters;
