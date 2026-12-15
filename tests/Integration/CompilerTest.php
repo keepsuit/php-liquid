@@ -1947,12 +1947,12 @@ test('exported condition chains retain short circuiting', function () {
     try {
         $environment->compile($template, $path);
         $compiled = require $path;
-        foreach ([false, true] as $override) {
+        foreach ([false, true] as $mismatch) {
             foreach ([$template, $compiled] as $candidate) {
                 foreach ([false, true] as $stream) {
                     $events = [];
                     $data = [];
-                    foreach (['a' => 1, 'b' => $override ? 2 : 1, 'c' => true, 'd' => true] as $key => $value) {
+                    foreach (['a' => 1, 'b' => $mismatch ? 2 : 1, 'c' => true, 'd' => true] as $key => $value) {
                         $data[$key] = function () use (&$events, $key, $value) {
                             $events[] = $key;
 
@@ -1961,8 +1961,8 @@ test('exported condition chains retain short circuiting', function () {
                     }
                     $context = $environment->newRenderContext(data: $data);
                     expect($stream ? implode('', iterator_to_array($candidate->stream($context))) : $candidate->render($context))
-                        ->toBe($override ? 'no' : 'yes');
-                    expect($events)->toBe($override ? ['a', 'b'] : ['a', 'b', 'c']);
+                        ->toBe($mismatch ? 'no' : 'yes');
+                    expect($events)->toBe($mismatch ? ['a', 'b'] : ['a', 'b', 'c']);
                 }
             }
         }
@@ -2017,7 +2017,9 @@ test('compiled unknown operators report errors', function () {
             foreach (['render', 'stream'] as $mode) {
                 $context = $environment->newRenderContext(data: ['value' => 1]);
                 $mode === 'render' ? $candidate->render($context) : implode('', iterator_to_array($candidate->stream($context)));
-                expect($context->getErrors())->toHaveCount(1);
+                expect($context->getErrors())->toHaveCount(1)
+                    ->and($context->getErrors()[0])->toBeInstanceOf(\Keepsuit\Liquid\Exceptions\SyntaxException::class)
+                    ->and($context->getErrors()[0]->getMessage())->toContain('Unknown operator: compiler_custom');
             }
         }
     } finally {

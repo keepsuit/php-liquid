@@ -150,6 +150,30 @@ test('compiled imports accept fully qualified class names', function (array $cla
     'colliding names' => [['\\First\\Value', 'First\\Value', '\\Second\\Value']],
 ]);
 
+test('compiled scalar comparisons skip the condition value wrapper', function (string $literal) {
+    $environment = EnvironmentFactory::new()->build();
+    $template = $environment->parseString('{% if '.$literal.' == '.$literal.' %}yes{% else %}no{% endif %}');
+    $path = compilerOptimizationPath();
+
+    try {
+        $environment->compile($template, $path);
+        expect(file_get_contents($path))->not->toContain('->conditionValue(');
+        $compiled = require $path;
+        foreach ([$template, $compiled] as $candidate) {
+            expect($candidate->render($environment->newRenderContext()))->toBe('yes')
+                ->and(implode('', iterator_to_array($candidate->stream($environment->newRenderContext()))))->toBe('yes');
+        }
+    } finally {
+        @unlink($path);
+    }
+})->with([
+    'string' => ['"text"'],
+    'integer' => ['1'],
+    'float' => ['1.25'],
+    'boolean' => ['false'],
+    'null' => ['nil'],
+]);
+
 test('compiled artifact identity includes imported class names', function () {
     $environment = EnvironmentFactory::new()->build();
     $classes = [];
