@@ -85,7 +85,9 @@ class FilterRegistry
         $filter = $this->filters[$filterName] ?? null;
 
         if ($filter !== null) {
-            $this->assertNamedArguments($filterName, $filter[2], $args);
+            if ($args !== [] && ! array_is_list($args)) {
+                $this->assertNamedArguments($filterName, $filter[2], $args);
+            }
 
             try {
                 $instance = $filter[0];
@@ -119,7 +121,7 @@ class FilterRegistry
      */
     protected function assertNamedArguments(string $filterName, ?array $namedParameters, array $args): void
     {
-        if ($namedParameters === null || array_is_list($args)) {
+        if ($namedParameters === null) {
             return;
         }
 
