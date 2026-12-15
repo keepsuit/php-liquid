@@ -91,7 +91,13 @@ class Lexer
             }
         }
 
-        return new TokenStream($this->tokens, $this->source);
+        // The lexer sits in a reference cycle with its ParseContext, so tokens left
+        // here would stay alive (and tracked by the cycle collector) long after
+        // the stream is gone.
+        $tokens = $this->tokens;
+        $this->tokens = [];
+
+        return new TokenStream($tokens, $this->source);
     }
 
     protected function lexData(): void
