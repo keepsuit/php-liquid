@@ -28,6 +28,17 @@ A `Traversable` drop's own public `key()`, `current()`, ... methods that are not
 
 ### Medium impact
 
+#### Render-time outputs are no longer stored on the template
+
+Outputs pushed while rendering stay on the render context: `Template::getState()->outputs` holds only the outputs collected while parsing, so renders of the same template no longer accumulate them. Read them from the render context, which also holds the parse-time outputs:
+
+```diff
+-$template->render($environment->newRenderContext());
+-$outputs = $template->getState()->outputs->all();
++$template->render($context = $environment->newRenderContext());
++$outputs = $context->getOutputs()->all();
+```
+
 #### Global `Condition` operators removed
 
 `Condition::registerOperator()`, `Condition::deleteOperator()` and `Condition::resetOperators()` are removed, with no replacement. Built-in operators (`==`, `!=`, `<>`, `<`, `>`, `<=`, `>=`, `contains`) can no longer be overridden, and an unknown operator on a hand-built `Condition` always raises `SyntaxException`.
@@ -60,4 +71,9 @@ Classes and members outside the public API are marked `@internal` and may change
 
 #### `EnvironmentFactory::setFilesystem()` renamed to `setFileSystem()`
 
-No action required: PHP method names are case-insensitive, so existing calls keep working. Update the casing to match the other `FileSystem` names.
+Existing calls keep working, since PHP method names are case-insensitive, but PHPStan reports the old casing as an error (`method.nameCase`). Update the calls:
+
+```diff
+-EnvironmentFactory::new()->setFilesystem($fileSystem);
++EnvironmentFactory::new()->setFileSystem($fileSystem);
+```
