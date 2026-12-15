@@ -10,27 +10,23 @@ use Keepsuit\Liquid\Nodes\Variable;
  */
 class VariableParser
 {
-    public function __construct(
-        protected TokenStream $tokenStream
-    ) {}
-
     /**
      * @throws SyntaxException
      */
-    public function parseVariable(): Variable
+    public function parseVariable(TokenStream $tokenStream): Variable
     {
-        $currentToken = $this->tokenStream->current();
+        $currentToken = $tokenStream->current();
 
         if ($currentToken === null) {
             throw SyntaxException::unexpectedEndOfTemplate();
         }
 
-        $expression = $this->tokenStream->expression();
+        $expression = $tokenStream->expression();
 
         $filters = [];
-        while ($this->tokenStream->consumeOrFalse(TokenType::Pipe)) {
-            $filterName = $this->tokenStream->consume(TokenType::Identifier)->data;
-            $filterArgs = $this->tokenStream->consumeOrFalse(TokenType::Colon) ? $this->parseFilterArgs() : [];
+        while ($tokenStream->consumeOrFalse(TokenType::Pipe)) {
+            $filterName = $tokenStream->consume(TokenType::Identifier)->data;
+            $filterArgs = $tokenStream->consumeOrFalse(TokenType::Colon) ? $this->parseFilterArgs($tokenStream) : [];
             $filters[] = $this->parseFilterExpressions($filterName, $filterArgs);
         }
 
@@ -43,16 +39,16 @@ class VariableParser
     /**
      * @throws SyntaxException
      */
-    protected function parseFilterArgs(): array
+    protected function parseFilterArgs(TokenStream $tokenStream): array
     {
-        $filterArgs = [$this->tokenStream->argument()];
+        $filterArgs = [$tokenStream->argument()];
 
-        while ($this->tokenStream->consumeOrFalse(TokenType::Comma)) {
-            if ($this->tokenStream->isEnd() || $this->tokenStream->look(TokenType::VariableEnd)) {
+        while ($tokenStream->consumeOrFalse(TokenType::Comma)) {
+            if ($tokenStream->isEnd() || $tokenStream->look(TokenType::VariableEnd)) {
                 throw SyntaxException::unexpectedEndOfTemplate();
             }
 
-            $filterArgs[] = $this->tokenStream->argument();
+            $filterArgs[] = $tokenStream->argument();
         }
 
         return $filterArgs;
