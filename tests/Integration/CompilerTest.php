@@ -1939,7 +1939,7 @@ test('conditions with custom children or cycles retain their serialization fallb
     }
 })->with([false, true]);
 
-test('exported condition chains retain short circuiting and runtime operator changes', function () {
+test('exported condition chains retain short circuiting', function () {
     $environment = EnvironmentFactory::new()->build();
     $template = $environment->parseString('{% if a == b and c or d %}yes{% else %}no{% endif %}');
     $path = temporaryCompiledTemplatePath();
@@ -1947,17 +1947,12 @@ test('exported condition chains retain short circuiting and runtime operator cha
     try {
         $environment->compile($template, $path);
         $compiled = require $path;
-        foreach ([false, true, false] as $override) {
-            if ($override) {
-                Condition::registerOperator('==', fn () => false);
-            } else {
-                Condition::deleteOperator('==');
-            }
+        foreach ([false, true] as $override) {
             foreach ([$template, $compiled] as $candidate) {
                 foreach ([false, true] as $stream) {
                     $events = [];
                     $data = [];
-                    foreach (['a' => 1, 'b' => 1, 'c' => true, 'd' => true] as $key => $value) {
+                    foreach (['a' => 1, 'b' => $override ? 2 : 1, 'c' => true, 'd' => true] as $key => $value) {
                         $data[$key] = function () use (&$events, $key, $value) {
                             $events[] = $key;
 
@@ -1972,7 +1967,6 @@ test('exported condition chains retain short circuiting and runtime operator cha
             }
         }
     } finally {
-        Condition::deleteOperator('==');
         @unlink($path);
     }
 });
@@ -2007,7 +2001,7 @@ test('compiled comparisons normalize values before evaluating the next operand',
     }
 });
 
-test('compiled unknown operators retain runtime registration and errors', function () {
+test('compiled unknown operators report errors', function () {
     $environment = EnvironmentFactory::new()->setRethrowErrors(false)->build();
     $template = $environment->parseString('{% if value %}yes{% else %}no{% endif %}');
     $tag = $template->root->body->children()[0];
@@ -2019,25 +2013,14 @@ test('compiled unknown operators retain runtime registration and errors', functi
     try {
         $environment->compile($template, $path);
         $compiled = require $path;
-        foreach ([true, false] as $registered) {
-            if ($registered) {
-                Condition::registerOperator('compiler_custom', fn ($left, $right) => $left === $right);
-            } else {
-                Condition::deleteOperator('compiler_custom');
-            }
-            foreach ([$template, $compiled] as $candidate) {
-                foreach (['render', 'stream'] as $mode) {
-                    $context = $environment->newRenderContext(data: ['value' => 1]);
-                    $output = $mode === 'render' ? $candidate->render($context) : implode('', iterator_to_array($candidate->stream($context)));
-                    if ($registered) {
-                        expect($output)->toBe('yes');
-                    }
-                    expect($context->getErrors())->toHaveCount($registered ? 0 : 1);
-                }
+        foreach ([$template, $compiled] as $candidate) {
+            foreach (['render', 'stream'] as $mode) {
+                $context = $environment->newRenderContext(data: ['value' => 1]);
+                $mode === 'render' ? $candidate->render($context) : implode('', iterator_to_array($candidate->stream($context)));
+                expect($context->getErrors())->toHaveCount(1);
             }
         }
     } finally {
-        Condition::deleteOperator('compiler_custom');
         @unlink($path);
     }
 });

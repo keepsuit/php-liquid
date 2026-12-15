@@ -2,10 +2,6 @@
 
 use Keepsuit\Liquid\Exceptions\SyntaxException;
 
-afterEach(function () {
-    \Keepsuit\Liquid\Condition\Condition::resetOperators();
-});
-
 test('throw exception with no expression', function () {
     expect(fn () => renderTemplate('{% if %}'))->toThrow(SyntaxException::class);
 });
