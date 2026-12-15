@@ -9,7 +9,7 @@ use Keepsuit\Liquid\ParsedTemplate;
 class Compiler
 {
     /**
-     * Bump when generated code depends on changed runtime helpers, so stale artifacts get a new class name.
+     * Bump when generated code depends on changed runtime helpers, so cached artifacts are recompiled under a new class name.
      */
     public const FORMAT_VERSION = '1';
 
