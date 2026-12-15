@@ -1,6 +1,7 @@
 <?php
 
 use Keepsuit\Liquid\EnvironmentFactory;
+use Keepsuit\Liquid\Exceptions\InvalidArgumentException;
 use Keepsuit\Liquid\Tests\Stubs\CanadianMoneyFilter;
 use Keepsuit\Liquid\Tests\Stubs\HtmlAttributesFilter;
 use Keepsuit\Liquid\Tests\Stubs\MoneyFilters;
@@ -133,6 +134,25 @@ describe('rendering with template backends', function () {
 
         expect(parseTemplate("{{ input | substitute: first_name: surname, last_name: 'doe' }}", compiled: $compiled)->render($context))
             ->toBe('hello john, doe');
+    });
+
+    test('formats immutable dates', function (bool $compiled) {
+        assertTemplateResult(
+            '2006',
+            '{{ value | date: "%Y" }}',
+            ['value' => new DateTimeImmutable('2006-05-05 10:00:00 UTC')],
+            compiled: $compiled,
+        );
+    });
+
+    test('reports invalid named filter arguments as Liquid errors', function (bool $compiled) {
+        expect(fn () => renderTemplate("{{ 'abc' | truncate: 2, foo: 1 }}", compiled: $compiled))
+            ->toThrow(InvalidArgumentException::class, 'Unknown named argument "foo" for filter "truncate".');
+        expect(fn () => renderTemplate("{{ 'abc' | truncate: 2, input: 1 }}", compiled: $compiled))
+            ->toThrow(InvalidArgumentException::class, 'Unknown named argument "input" for filter "truncate".');
+        expect(fn () => renderTemplate("{{ 'abc' | truncate: 2, length: 1 }}", compiled: $compiled))
+            ->toThrow(InvalidArgumentException::class, 'Named argument "length" for filter "truncate" is already given by position.');
+        expect(renderTemplate("{{ 'abcdef' | truncate: 5, ellipsis: '!' }}", compiled: $compiled))->toBe('abcd!');
     });
 
     test('can parse data keyword args', function (bool $compiled) {

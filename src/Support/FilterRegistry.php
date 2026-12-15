@@ -72,7 +72,7 @@ class FilterRegistry
     }
 
     /**
-     * @throws UndefinedFilterException|UndefinedVariableException
+     * @throws InvalidArgumentException|UndefinedFilterException|UndefinedVariableException
      */
     public function invoke(RenderContext $context, string $filterName, mixed $value, array $args = []): mixed
     {
@@ -94,6 +94,13 @@ class FilterRegistry
                 }
 
                 throw $e;
+            } catch (\Error $e) {
+                // PHP rejects bad named arguments before the filter runs, so checking only here keeps valid calls free.
+                if (! array_is_list($args)) {
+                    $this->assertNamedArguments($filterName, new \ReflectionMethod($filter[0], $filter[1]), $args);
+                }
+
+                throw $e;
             }
         }
 
@@ -102,6 +109,38 @@ class FilterRegistry
         }
 
         return $value;
+    }
+
+    /**
+     * @throws InvalidArgumentException
+     */
+    protected function assertNamedArguments(string $filterName, \ReflectionMethod $method, array $args): void
+    {
+        if ($method->isVariadic()) {
+            return;
+        }
+
+        $namedParameters = array_map(
+            fn (\ReflectionParameter $parameter) => $parameter->getName(),
+            array_slice($method->getParameters(), 1),
+        );
+        $positionalCount = count(array_filter(array_keys($args), is_int(...)));
+
+        foreach (array_keys($args) as $argument) {
+            if (is_int($argument)) {
+                continue;
+            }
+
+            $position = array_search($argument, $namedParameters, true);
+
+            if ($position === false) {
+                throw new InvalidArgumentException(sprintf('Unknown named argument "%s" for filter "%s".', $argument, $filterName));
+            }
+
+            if ($position < $positionalCount) {
+                throw new InvalidArgumentException(sprintf('Named argument "%s" for filter "%s" is already given by position.', $argument, $filterName));
+            }
+        }
     }
 
     /**
