@@ -2,12 +2,42 @@
 
 namespace Keepsuit\Liquid\Compiler;
 
+use Composer\InstalledVersions;
 use Keepsuit\Liquid\Nodes\Node;
 use Keepsuit\Liquid\Nodes\VariableLookup;
 use Keepsuit\Liquid\ParsedTemplate;
 
 class Compiler
 {
+    /**
+     * Bump when generated code depends on changed runtime helpers and the installed package reference
+     * does not change (e.g. path repositories), so cached artifacts are recompiled under a new class name.
+     */
+    public const FORMAT_VERSION = '1';
+
+    private static ?string $packageReference = null;
+
+    /**
+     * Key for compiled artifacts: changes on every installed release and on every FORMAT_VERSION bump.
+     */
+    public static function formatVersion(): string
+    {
+        return static::FORMAT_VERSION.'-'.(self::$packageReference ??= self::resolvePackageReference());
+    }
+
+    private static function resolvePackageReference(): string
+    {
+        if (! class_exists(InstalledVersions::class)) {
+            return '';
+        }
+
+        try {
+            return InstalledVersions::getReference('keepsuit/liquid') ?? '';
+        } catch (\OutOfBoundsException) {
+            return '';
+        }
+    }
+
     /**
      * Write a requireable compiled artifact; the generated source is not validated until it is loaded.
      */
@@ -105,7 +135,7 @@ class Compiler
 
         $className = 'Template_'.substr(hash(
             'xxh128',
-            $name.$body.$renderBody.implode('', $fallbackValueSource).implode('', $renderedBodies)
+            static::formatVersion().$name.$body.$renderBody.implode('', $fallbackValueSource).implode('', $renderedBodies)
                 .implode('', $bodyContext->getImportedClasses()),
         ), 0, 32);
 

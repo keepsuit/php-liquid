@@ -21,7 +21,12 @@ class CompiledTemplatesCache extends FilesystemTemplatesCache
 
     protected function getCompiledPath(string $name): string
     {
-        return parent::getCompiledPath($name).'.php';
+        return parent::getCompiledPath($this->formatVersion()."\0".$name).'.php';
+    }
+
+    protected function formatVersion(): string
+    {
+        return Compiler::formatVersion();
     }
 
     protected function saveCompiledTemplate(string $compiledPath, Template $template): void
