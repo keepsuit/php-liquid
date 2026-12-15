@@ -19,6 +19,8 @@ use Keepsuit\Liquid\Template;
 
 /**
  * @phpstan-import-type Expression from ExpressionParser
+ *
+ * @internal
  */
 class RenderTag extends Tag implements CanBeCompiled, CanBeStreamed, HasParseTreeVisitorChildren
 {

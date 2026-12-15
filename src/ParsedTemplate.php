@@ -8,7 +8,9 @@ use Keepsuit\Liquid\Render\RenderContext;
 
 class ParsedTemplate extends AbstractTemplate
 {
+    /** @internal */
     public function __construct(
+        /** @internal */
         public readonly Document $root,
         TemplateSharedState $state = new TemplateSharedState,
     ) {

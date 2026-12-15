@@ -5,6 +5,9 @@ namespace Keepsuit\Liquid\Parse;
 use Keepsuit\Liquid\Contracts\NodeVisitor;
 use Keepsuit\Liquid\Nodes\Node;
 
+/**
+ * @internal
+ */
 class NodeTraverser
 {
     public function __construct(

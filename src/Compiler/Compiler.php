@@ -7,6 +7,9 @@ use Keepsuit\Liquid\Nodes\Node;
 use Keepsuit\Liquid\Nodes\VariableLookup;
 use Keepsuit\Liquid\ParsedTemplate;
 
+/**
+ * @internal
+ */
 class Compiler
 {
     /**

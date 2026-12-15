@@ -7,6 +7,9 @@ use Keepsuit\Liquid\Contracts\CanBeCompiled;
 use Keepsuit\Liquid\Contracts\HasParseTreeVisitorChildren;
 use Keepsuit\Liquid\Render\RenderContext;
 
+/**
+ * @internal
+ */
 class Raw extends Node implements CanBeCompiled, HasParseTreeVisitorChildren
 {
     public function __construct(

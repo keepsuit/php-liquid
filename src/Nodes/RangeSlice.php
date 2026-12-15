@@ -6,6 +6,8 @@ namespace Keepsuit\Liquid\Nodes;
  * Integers from one inclusive bound to the other, yielded one at a time.
  *
  * @implements \IteratorAggregate<int, int>
+ *
+ * @internal
  */
 final class RangeSlice implements \Countable, \IteratorAggregate
 {

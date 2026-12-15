@@ -16,6 +16,9 @@ use Keepsuit\Liquid\Render\RenderContext;
 use Keepsuit\Liquid\Support\Arr;
 use Keepsuit\Liquid\TagBlock;
 
+/**
+ * @internal
+ */
 class TableRowTag extends TagBlock
 {
     protected string $variableName;

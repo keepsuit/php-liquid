@@ -7,6 +7,8 @@ use DateTimeInterface;
 /**
  * Ruby-compatible strftime formatting with English names, independent of locale.
  * Supports the `-`, `_`, `0` and `^` flags and `%:z`; unsupported directives are left as literal text.
+ *
+ * @internal
  */
 final class StrftimeFormatter
 {

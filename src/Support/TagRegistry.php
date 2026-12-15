@@ -44,6 +44,8 @@ class TagRegistry
      * Tag names whose body is lexed verbatim, as a lookup map for isset().
      *
      * @return array<string, true>
+     *
+     * @internal
      */
     public function rawBodyTags(): array
     {

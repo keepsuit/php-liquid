@@ -8,6 +8,9 @@ use Keepsuit\Liquid\Contracts\CanBeStreamed;
 use Keepsuit\Liquid\Exceptions\LiquidException;
 use Keepsuit\Liquid\Render\RenderContext;
 
+/**
+ * @internal
+ */
 class Document extends Node implements CanBeCompiled, CanBeStreamed
 {
     public function __construct(

@@ -9,6 +9,9 @@ use Keepsuit\Liquid\Parse\TagParseContext;
 use Keepsuit\Liquid\Render\RenderContext;
 use Keepsuit\Liquid\Tag;
 
+/**
+ * @internal
+ */
 class ContinueTag extends Tag
 {
     public static function tagName(): string

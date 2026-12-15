@@ -2,7 +2,7 @@
 
 namespace Keepsuit\Liquid\Render;
 
-class RenderContextOptions
+final class RenderContextOptions
 {
     public function __construct(
         /**

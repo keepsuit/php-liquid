@@ -14,6 +14,9 @@ use Keepsuit\Liquid\Render\RenderContext;
 use Keepsuit\Liquid\Support\Arr;
 use Keepsuit\Liquid\TagBlock;
 
+/**
+ * @internal
+ */
 class IfTag extends TagBlock implements CanBeCompiled, CanBeStreamed
 {
     /** @var Condition[] */

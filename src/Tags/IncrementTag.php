@@ -8,6 +8,9 @@ use Keepsuit\Liquid\Parse\TagParseContext;
 use Keepsuit\Liquid\Render\RenderContext;
 use Keepsuit\Liquid\Tag;
 
+/**
+ * @internal
+ */
 class IncrementTag extends Tag
 {
     protected string $variableName;

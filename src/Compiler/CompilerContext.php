@@ -102,8 +102,10 @@ final class CompilerContext
         return '$temp'.$this->temporaryCount++;
     }
 
+    /** @internal */
     public function __construct(private CodeBuilder $builder = new CodeBuilder) {}
 
+    /** @internal */
     public function isRendering(): bool
     {
         return $this->rendering;
@@ -111,6 +113,8 @@ final class CompilerContext
 
     /**
      * Generate the string path while sharing reconstructed values with stream().
+     *
+     * @internal
      */
     public function compileRender(Document $root): string
     {
@@ -147,6 +151,7 @@ final class CompilerContext
         return $this;
     }
 
+    /** @internal */
     public function writeCaptureBody(BodyNode $body, string $result): void
     {
         $bufferState = $this->builder->streamBufferState();
@@ -164,7 +169,11 @@ final class CompilerContext
         });
     }
 
-    /** @param \Closure(CompilerContext): void $compile */
+    /**
+     * @param  \Closure(CompilerContext): void  $compile
+     *
+     * @internal
+     */
     public function writeRenderedBlock(Node $node, string $result, \Closure $compile): void
     {
         $id = spl_object_id($node);
@@ -211,7 +220,11 @@ final class CompilerContext
         $this->write($result.' = $this->'.$method.'($context);');
     }
 
-    /** @return array<string, string> */
+    /**
+     * @return array<string, string>
+     *
+     * @internal
+     */
     public function getRenderedBodySources(): array
     {
         return array_filter($this->renderedBodySources, static fn (?string $source): bool => $source !== null);
@@ -257,6 +270,7 @@ final class CompilerContext
         $this->builder->writeLines($source, skipEmptyLines: true);
     }
 
+    /** @internal */
     public function compileRootBody(BodyNode $body): void
     {
         $renderScore = max(1, count($body->children()));
@@ -309,6 +323,8 @@ final class CompilerContext
 
     /**
      * Write a trusted compiler or plugin fragment without data encoding.
+     *
+     * @internal
      */
     public function raw(string $fragment): static
     {
@@ -331,11 +347,13 @@ final class CompilerContext
         return $this;
     }
 
+    /** @internal */
     public function canBufferConstantOutput(int $length): bool
     {
         return $this->buffering && $this->builder->streamBufferState()['empty'] && $length < 4096;
     }
 
+    /** @internal */
     public function writeOutput(string $expression, string $suffix = ';', ?int $length = null): static
     {
         $maxLength = $length !== null && ! $this->rendering && $this->buffering
@@ -364,6 +382,7 @@ final class CompilerContext
         return $this;
     }
 
+    /** @internal */
     public function flushStreamBufferIfFull(): void
     {
         if (! $this->rendering && $this->buffering && ! $this->builder->streamBufferState()['checked']) {
@@ -378,6 +397,7 @@ final class CompilerContext
         }
     }
 
+    /** @internal */
     public function flushStreamBuffer(bool $reset = true): void
     {
         if (! $this->rendering && $this->buffering && ! $this->builder->streamBufferState()['empty']) {
@@ -390,6 +410,7 @@ final class CompilerContext
         }
     }
 
+    /** @internal */
     public function writeText(string $value): static
     {
         if ($value !== '') {
@@ -399,6 +420,7 @@ final class CompilerContext
         return $this;
     }
 
+    /** @internal */
     public function writeLineComment(?int $lineNumber): static
     {
         if ($lineNumber !== null) {
@@ -408,11 +430,13 @@ final class CompilerContext
         return $this;
     }
 
+    /** @internal */
     public function canInterrupt(Node $node): bool
     {
         return ! $node instanceof Text;
     }
 
+    /** @internal */
     public function subcompile(Node $node): static
     {
         if ($node instanceof Text || $node instanceof Raw || $node instanceof BodyNode || $node instanceof Document) {
@@ -699,6 +723,8 @@ final class CompilerContext
     /**
      * Compile the node into a lazy generator so the base template can own the
      * runtime error boundary while the surrounding body remains resumable.
+     *
+     * @internal
      */
     public function compileFallback(Node $node): void
     {
@@ -767,7 +793,11 @@ final class CompilerContext
         return $this->classNames[$class] = $name;
     }
 
-    /** @return list<string> */
+    /**
+     * @return list<string>
+     *
+     * @internal
+     */
     public function getImportedClasses(): array
     {
         return array_keys($this->classNames);
@@ -776,6 +806,8 @@ final class CompilerContext
     /**
      * Describe native lookups as immutable arrays instead of reconstructed objects.
      * Complex and custom expressions retain the existing evaluator path.
+     *
+     * @internal
      */
     public function writeLookupValue(mixed $value): ?string
     {
@@ -794,6 +826,7 @@ final class CompilerContext
         return $this->writeValue([$value->name, $value->lookups]);
     }
 
+    /** @internal */
     public function writeVariableExpression(mixed $value): string
     {
         // Variable's output helpers complete evaluation if the lookup resolves
@@ -826,6 +859,7 @@ final class CompilerContext
             : $source;
     }
 
+    /** @internal */
     public function writeConditionExpression(Condition $condition): string
     {
         return $condition::class === Condition::class
@@ -895,6 +929,8 @@ final class CompilerContext
 
     /**
      * Keep expression objects out of hot calls while leaving scalar arrays inline.
+     *
+     * @internal
      */
     public function writeCachedValue(mixed $value): string
     {
@@ -940,6 +976,8 @@ final class CompilerContext
 
     /**
      * @return array<string,mixed>
+     *
+     * @internal
      */
     public function getFallbackValues(): array
     {
@@ -1011,6 +1049,7 @@ final class CompilerContext
         $this->rollbackFallbackValues($fallbackValueCount);
     }
 
+    /** @internal */
     public function getSource(): string
     {
         return $this->builder->getSource();

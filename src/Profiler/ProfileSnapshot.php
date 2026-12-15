@@ -2,7 +2,10 @@
 
 namespace Keepsuit\Liquid\Profiler;
 
-class ProfileSnapshot
+/**
+ * @internal
+ */
+final class ProfileSnapshot
 {
     public function __construct(
         public readonly float $time,

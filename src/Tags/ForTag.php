@@ -26,6 +26,8 @@ use Keepsuit\Liquid\TagBlock;
 /**
  * @phpstan-import-type Expression from ExpressionParser
  * @phpstan-import-type CompiledLookup from VariableLookup
+ *
+ * @internal
  */
 class ForTag extends TagBlock implements CanBeCompiled, CanBeStreamed, HasParseTreeVisitorChildren
 {

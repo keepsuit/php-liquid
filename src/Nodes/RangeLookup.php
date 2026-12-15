@@ -9,6 +9,9 @@ use Keepsuit\Liquid\Contracts\HasParseTreeVisitorChildren;
 use Keepsuit\Liquid\Exceptions\SyntaxException;
 use Keepsuit\Liquid\Render\RenderContext;
 
+/**
+ * @internal
+ */
 class RangeLookup implements CanBeEvaluated, CanBeExported, HasParseTreeVisitorChildren
 {
     final public function __construct(

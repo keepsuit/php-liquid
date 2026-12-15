@@ -4,6 +4,9 @@ namespace Keepsuit\Liquid;
 
 use Keepsuit\Liquid\Support\OutputsBag;
 
+/**
+ * @internal
+ */
 class TemplateSharedState
 {
     public function __construct(

@@ -10,6 +10,9 @@ use Keepsuit\Liquid\Parse\TagParseContext;
 use Keepsuit\Liquid\Render\RenderContext;
 use Keepsuit\Liquid\TagBlock;
 
+/**
+ * @internal
+ */
 class CaptureTag extends TagBlock implements CanBeCompiled
 {
     protected string $to;

@@ -20,6 +20,9 @@ use Keepsuit\Liquid\Support\StrftimeFormatter;
 use Keepsuit\Liquid\Support\UndefinedVariable;
 use Traversable;
 
+/**
+ * @internal
+ */
 class StandardFilters extends FiltersProvider
 {
     protected ?FilterSupport $filterSupport = null;

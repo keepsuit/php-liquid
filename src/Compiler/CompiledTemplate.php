@@ -17,7 +17,11 @@ use Keepsuit\Liquid\Template;
 use Keepsuit\Liquid\TemplateSharedState;
 use Throwable;
 
-/** @phpstan-import-type CompiledLookup from VariableLookup */
+/**
+ * @phpstan-import-type CompiledLookup from VariableLookup
+ *
+ * @internal
+ */
 abstract class CompiledTemplate extends AbstractTemplate
 {
     public function __construct(TemplateSharedState $state = new TemplateSharedState)

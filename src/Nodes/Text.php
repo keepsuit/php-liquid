@@ -8,6 +8,9 @@ use Keepsuit\Liquid\Contracts\HasParseTreeVisitorChildren;
 use Keepsuit\Liquid\Render\RenderContext;
 use Keepsuit\Liquid\Support\Str;
 
+/**
+ * @internal
+ */
 class Text extends Node implements CanBeCompiled, HasParseTreeVisitorChildren
 {
     public function __construct(

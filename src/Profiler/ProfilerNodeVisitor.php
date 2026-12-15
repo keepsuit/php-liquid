@@ -10,6 +10,9 @@ use Keepsuit\Liquid\Nodes\Variable;
 use Keepsuit\Liquid\Support\Arr;
 use Keepsuit\Liquid\Tag;
 
+/**
+ * @internal
+ */
 class ProfilerNodeVisitor implements NodeVisitor
 {
     public function __construct(

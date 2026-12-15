@@ -6,6 +6,9 @@ use Keepsuit\Liquid\Exceptions\ArithmeticException;
 use Keepsuit\Liquid\Exceptions\InvalidArgumentException;
 use Stringable;
 
+/**
+ * @internal
+ */
 class FilterCoercion
 {
     public static function toString(mixed $value): string

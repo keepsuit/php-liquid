@@ -8,6 +8,8 @@ use Keepsuit\Liquid\Exceptions\SyntaxException;
  * @phpstan-import-type Expression from ExpressionParser
  *
  * @phpstan-type Argument array<string, Expression>|Expression
+ *
+ * @internal
  */
 class ArgumentParser
 {

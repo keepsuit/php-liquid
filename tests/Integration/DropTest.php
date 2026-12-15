@@ -253,6 +253,28 @@ test('drop toArray dynamic properties', function () {
         ->not->toHaveKey('context');
 });
 
+test('drop toArray skips members a subclass leaves out', function () {
+    $drop = new class extends Drop
+    {
+        public function shown(): string
+        {
+            return 'shown';
+        }
+
+        public function skipped(): never
+        {
+            throw new RuntimeException('skipped member evaluated');
+        }
+
+        protected function serializableMembers(): array
+        {
+            return array_diff_key(parent::serializableMembers(), ['skipped' => true]);
+        }
+    };
+
+    expect($drop->toArray())->toBe(['shown' => 'shown']);
+});
+
 test('dynamic properties from named and repeated attributes', function () {
     $drop = new class extends Drop
     {
