@@ -192,6 +192,24 @@ test('negative numeric indexes stay distinct from quoted negative keys', functio
     expect(VariableLookup::fromMarkup('a["-1"]')->lookups)->toBe(['-1']);
 });
 
+test('variable lookup string preserves the kind of each key', function (string $markup, string $expected) {
+    $lookup = createVariable($markup)->name;
+
+    expect($lookup->toString())->toBe($expected)
+        ->and(serialize(createVariable($expected)->name))->toBe(serialize($lookup));
+})->with([
+    ['a[b]', 'a[b]'],
+    ['a[-1]', 'a[-1]'],
+    ['a["-1"]', 'a["-1"]'],
+    ['a["x y"]', 'a["x y"]'],
+    ['a.b.c', 'a.b.c'],
+    ['a["b"].c', 'a.b.c'],
+    ['a["size"]', 'a["size"]'],
+    ['a[\'x"y\']', 'a[\'x"y\']'],
+    ['a[5]', 'a[5]'],
+    ['a["contains"]', 'a["contains"]'],
+]);
+
 test('variable lookup from invalid markup', function (string $markup) {
     expect(fn () => VariableLookup::fromMarkup($markup))
         ->toThrow(SyntaxException::class);
