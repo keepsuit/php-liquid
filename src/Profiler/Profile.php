@@ -129,7 +129,7 @@ class Profile
         return $this->end !== null;
     }
 
-    public function serialize(): array
+    public function toArray(): array
     {
         return [
             'type' => $this->type->value,
@@ -139,7 +139,7 @@ class Profile
             'duration' => $this->getDuration(),
             'memory_usage' => $this->getMemoryUsage(),
             'peak_memory_usage' => $this->getPeakMemoryUsage(),
-            'children' => Arr::map($this->children, fn (Profile $profile) => $profile->serialize()),
+            'children' => Arr::map($this->children, fn (Profile $profile) => $profile->toArray()),
         ];
     }
 }

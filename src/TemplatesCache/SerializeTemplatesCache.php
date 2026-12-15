@@ -4,7 +4,7 @@ namespace Keepsuit\Liquid\TemplatesCache;
 
 use Keepsuit\Liquid\Template;
 
-class SerializeTemplatesCache extends FilesystemTemplatesCache
+class SerializeTemplatesCache extends FileSystemTemplatesCache
 {
     protected function saveCompiledTemplate(string $compiledPath, Template $template): void
     {

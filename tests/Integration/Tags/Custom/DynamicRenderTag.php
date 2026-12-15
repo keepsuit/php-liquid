@@ -5,7 +5,7 @@ use Keepsuit\Liquid\Tests\Stubs\StubFileSystem;
 describe('rendering with template backends', function () {
     test('dynamically template name', function (bool $compiled) {
         $environment = testEnvironmentFactory($compiled)
-            ->setFilesystem(new StubFileSystem(partials: ['snippet' => 'echo']))
+            ->setFileSystem(new StubFileSystem(partials: ['snippet' => 'echo']))
             ->setRethrowErrors(true)->build();
 
         $environment->tagRegistry->register(\Keepsuit\Liquid\Tags\Custom\DynamicRenderTag::class);

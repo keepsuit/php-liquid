@@ -36,7 +36,7 @@ test('render tag checks the cache before parsing and after storing a missing par
     };
 
     $environment = EnvironmentFactory::new()->setTemplatesCache($cache)
-        ->setFilesystem(new StubFileSystem(['snippet' => 'my message']))
+        ->setFileSystem(new StubFileSystem(['snippet' => 'my message']))
         ->build();
 
     $environment->parseString('{% render "snippet" %}');
@@ -193,7 +193,7 @@ describe('rendering with template backends', function () {
 
     test('render tag caches second read of some partial', function (bool $compiled) {
         $environment = testEnvironmentFactory($compiled)
-            ->setFilesystem($fileSystem = new StubFileSystem(['snippet' => 'echo']))->build();
+            ->setFileSystem($fileSystem = new StubFileSystem(['snippet' => 'echo']))->build();
 
         $template = testParseString($environment, '{% render "snippet" %}{% render "snippet" %}');
 
@@ -205,7 +205,7 @@ describe('rendering with template backends', function () {
 
     test('render tag does cache partials across parsing', function (bool $compiled) {
         $environment = testEnvironmentFactory($compiled)
-            ->setFilesystem($fileSystem = new StubFileSystem(['snippet' => 'my message']))->build();
+            ->setFileSystem($fileSystem = new StubFileSystem(['snippet' => 'my message']))->build();
 
         $template = testParseString($environment, '{% render "snippet" %}');
         expect($template)

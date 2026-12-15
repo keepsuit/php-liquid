@@ -58,7 +58,7 @@ test('invalid literal partials fail during parsing even when render errors are h
         ->setErrorHandler($handler)
         ->setRethrowErrors(false)
         ->setLazyParsing($lazyParsing)
-        ->setFilesystem(new StubFileSystem(['p' => '{% if %}Y{% endif %}']))->build();
+        ->setFileSystem(new StubFileSystem(['p' => '{% if %}Y{% endif %}']))->build();
 
     expect(fn () => testParseString($environment, "{% render 'p' %}"))->toThrow(SyntaxException::class);
     expect($environment->templatesCache->has('p'))->toBeFalse();
@@ -92,7 +92,7 @@ describe('rendering with template backends', function () {
         $factory = testEnvironmentFactory($compiled)
             ->setLazyParsing(! $lazyParsing)
             ->setRethrowErrors(! $rethrowErrors)
-            ->setFilesystem(new StubFileSystem(['p' => '{{ n | plus: }}']));
+            ->setFileSystem(new StubFileSystem(['p' => '{{ n | plus: }}']));
         if ($customHandler) {
             $factory->setErrorHandler($handler);
         }

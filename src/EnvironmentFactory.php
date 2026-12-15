@@ -57,7 +57,7 @@ final class EnvironmentFactory
         return new self;
     }
 
-    public function setFilesystem(LiquidFileSystem $fileSystem): EnvironmentFactory
+    public function setFileSystem(LiquidFileSystem $fileSystem): EnvironmentFactory
     {
         $this->fileSystem = $fileSystem;
 

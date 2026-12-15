@@ -4,7 +4,7 @@ namespace Keepsuit\Liquid\TemplatesCache;
 
 use Keepsuit\Liquid\Template;
 
-abstract class FilesystemTemplatesCache extends MemoryTemplatesCache
+abstract class FileSystemTemplatesCache extends MemoryTemplatesCache
 {
     public function __construct(
         protected string $cachePath,

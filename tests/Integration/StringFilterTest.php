@@ -191,7 +191,7 @@ describe('rendering with template backends', function () {
             ->setStrictFilters(true)
             ->setRethrowErrors(true)
             ->setLazyParsing($lazyParsing)
-            ->setFilesystem(new StubFileSystem(['string' => '{{ value | append: nil | h }}']))->build();
+            ->setFileSystem(new StubFileSystem(['string' => '{{ value | append: nil | h }}']))->build();
         $template = testParseString($environment, "{% render 'string', value: false %}");
         $context = $environment->newRenderContext();
 

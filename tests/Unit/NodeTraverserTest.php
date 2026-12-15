@@ -113,7 +113,7 @@ function buildNodeTree(string $source): array
     $visitor = new \Keepsuit\Liquid\Tests\Stubs\NodeTreeVisitor;
 
     $environment = \Keepsuit\Liquid\EnvironmentFactory::new()
-        ->setFilesystem(new StubFileSystem(['hai' => '{{ hai }}']))
+        ->setFileSystem(new StubFileSystem(['hai' => '{{ hai }}']))
         ->addExtension(new class($visitor) extends \Keepsuit\Liquid\Extensions\Extension
         {
             public function __construct(protected NodeVisitor $nodeVisitor) {}

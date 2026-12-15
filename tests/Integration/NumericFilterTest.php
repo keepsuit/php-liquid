@@ -164,7 +164,7 @@ describe('rendering with template backends', function () {
             ->setStrictFilters(true)
             ->setRethrowErrors(true)
             ->setLazyParsing($lazyParsing)
-            ->setFilesystem(new StubFileSystem(['number' => '{{ value | plus: 1 }}']))->build();
+            ->setFileSystem(new StubFileSystem(['number' => '{{ value | plus: 1 }}']))->build();
         $template = testParseString($environment, "{% render 'number', value: nil %}");
         $context = $environment->newRenderContext();
 

@@ -55,9 +55,9 @@ class Profiler
         $this->activeProfiles = [];
     }
 
-    public function serialize(): array
+    public function toArray(): array
     {
-        return Arr::map($this->rootProfiles, fn (Profile $profile) => $profile->serialize());
+        return Arr::map($this->rootProfiles, fn (Profile $profile) => $profile->toArray());
     }
 
     public function getDuration(): float

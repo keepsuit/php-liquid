@@ -73,7 +73,7 @@ describe('rendering with template backends', function () {
 
     test('profiling multiple renders', function (bool $compiled) {
         $environment = testEnvironmentFactory($compiled)
-            ->setFilesystem(new ProfilingFileSystem)
+            ->setFileSystem(new ProfilingFileSystem)
             ->registerTag(SleepTag::class)
             ->addExtension(new ProfilerExtension($profiler = new Profiler, tags: true, variables: true))->build();
 
@@ -201,7 +201,7 @@ describe('rendering with template backends', function () {
 function profileTemplate(string $source, array $assigns = [], bool $compiled = false): Profile
 {
     $environment = testEnvironmentFactory($compiled)
-        ->setFilesystem(new ProfilingFileSystem)
+        ->setFileSystem(new ProfilingFileSystem)
         ->registerTag(SleepTag::class)
         ->addExtension(new ProfilerExtension($profiler = new Profiler, tags: true, variables: true))->build();
 

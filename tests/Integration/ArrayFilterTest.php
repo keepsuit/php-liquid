@@ -245,7 +245,7 @@ describe('rendering with template backends', function () {
     })->with([false, true], [false, true]);
 
     test('array coercion and context overrides work in partials with either lazy parsing setting', function (bool $compiled, bool $lazyParsing, bool $stream) {
-        $environment = testEnvironmentFactory($compiled)->setFilesystem(new StubFileSystem(['array' => "{{ value | join: ',' }}|{{ nil | join }}"]))->build();
+        $environment = testEnvironmentFactory($compiled)->setFileSystem(new StubFileSystem(['array' => "{{ value | join: ',' }}|{{ nil | join }}"]))->build();
         $template = testParseString($environment, "{% render 'array', value: values %}");
         $context = $environment->newRenderContext(
             data: ['values' => [[1, false], ['x']]],
@@ -337,7 +337,7 @@ describe('rendering with template backends', function () {
     });
 
     test('partial errors inherit context overrides', function (bool $compiled, bool $lazyParsing, bool $stream) {
-        $environment = testEnvironmentFactory($compiled)->setFilesystem(new StubFileSystem(['array' => '{{ missing | join }}']))->build();
+        $environment = testEnvironmentFactory($compiled)->setFileSystem(new StubFileSystem(['array' => '{{ missing | join }}']))->build();
         $template = testParseString($environment, "{% render 'array' %}");
         $context = $environment->newRenderContext(options: new RenderContextOptions(strictVariables: true, rethrowErrors: true, lazyParsing: $lazyParsing));
         expect(fn () => $stream ? implode('', iterator_to_array($template->stream($context))) : $template->render($context))

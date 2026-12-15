@@ -63,7 +63,7 @@ $environment = \Keepsuit\Liquid\EnvironmentFactory::new()
     // replace the default error handler
     ->setErrorHandler(new \Keepsuit\Liquid\ErrorHandlers\DefaultErrorHandler())
     // set filesystem used to load templates
-    ->setFilesystem(new \Keepsuit\Liquid\FileSystems\LocalFileSystem(__DIR__ . '/views'))
+    ->setFileSystem(new \Keepsuit\Liquid\FileSystems\LocalFileSystem(__DIR__ . '/views'))
     // set the resource limits
     ->setResourceLimits(new \Keepsuit\Liquid\Render\ResourceLimits(
         renderLengthLimit: 100_000,
@@ -108,7 +108,7 @@ $context = $environment->newRenderContext(
     ],
     // Data shared with all sub-contexts
     staticData: []
-)
+);
 
 $view = $template->render($context);
 // $view = 'Hello John!';
@@ -131,7 +131,7 @@ templates on cache misses and load PHP artifacts on subsequent disk hits:
 
 ```php
 $environment = \Keepsuit\Liquid\EnvironmentFactory::new()
-    ->setFilesystem(new \Keepsuit\Liquid\FileSystems\LocalFileSystem(__DIR__.'/views'))
+    ->setFileSystem(new \Keepsuit\Liquid\FileSystems\LocalFileSystem(__DIR__.'/views'))
     ->setTemplatesCache(new \Keepsuit\Liquid\TemplatesCache\CompiledTemplatesCache(__DIR__.'/cache/liquid'))
     ->build();
 
@@ -494,6 +494,7 @@ composer test:compiled
 
 Changes that align template behaviour with Shopify Liquid ship in minor releases, while breaking changes to the PHP API require a major release.
 Classes and members marked `@internal` are not part of the PHP API and may change in any release.
+See [UPGRADING](UPGRADING.md) for the steps required by each major release.
 
 ## Changelog
 

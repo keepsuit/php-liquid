@@ -33,7 +33,7 @@ final class StorefrontTheme
     public static function environmentFactory(): EnvironmentFactory
     {
         return EnvironmentFactory::new()
-            ->setFilesystem(new LocalFileSystem(self::themePath()))
+            ->setFileSystem(new LocalFileSystem(self::themePath()))
             ->registerFilters(StorefrontFilters::class);
     }
 

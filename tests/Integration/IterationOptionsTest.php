@@ -19,7 +19,7 @@ describe('rendering with template backends', function () {
             ->setStrictFilters($strictFilters)
             ->setRethrowErrors($rethrowErrors)
             ->setLazyParsing($lazyParsing)
-            ->setFilesystem(new StubFileSystem(['p' => '{{ i }}']))->build();
+            ->setFileSystem(new StubFileSystem(['p' => '{{ i }}']))->build();
 
         $template = testParseString($environment, <<<'LIQUID'
         {% for i in items offset:continue limit:2 %}{{ i }}{% endfor %}|{{ (1..3) | join: ',' }}|{{ (1..3) | size }}|{{ (1..3) | reverse | join }}|{% assign x = (1..3) %}{{ x | join }}|{% for i in (3..1) %}{{ i }}{% else %}E{% endfor %}|{% render 'p' for (1..3) as i %}|{% for i in s %}[{{ i }}]{% endfor %}|{% for i in empty_string %}x{% else %}E{% endfor %}|{% for i in number %}x{% else %}E{% endfor %}|{% for i in nil %}x{% else %}E{% endfor %}|{% tablerow i in nil %}x{% endtablerow %}|{% increment a %}{% increment a %}{{ a }}|{% increment b %} {% decrement b %}|{% cycle n, 'b' %}|{% for i in arr %}{{ forloop.name }}{% endfor %}
@@ -90,7 +90,7 @@ describe('rendering with template backends', function () {
 
     test('context overrides are inherited by range render partials', function (bool $compiled, bool $strictFilters, bool $stream) {
         $environment = testEnvironmentFactory($compiled)
-            ->setFilesystem(new StubFileSystem(['p' => '{{ i | unknown_filter }}']))->build();
+            ->setFileSystem(new StubFileSystem(['p' => '{{ i | unknown_filter }}']))->build();
         $template = testParseString($environment, "{% render 'p' for (1..3) as i %}");
         $context = $environment->newRenderContext(options: new RenderContextOptions(
             strictVariables: true, strictFilters: $strictFilters, rethrowErrors: true, lazyParsing: false,
@@ -108,7 +108,7 @@ describe('rendering with template backends', function () {
 
     test('range render partials share cumulative assignment limits', function (bool $compiled, bool $stream) {
         $environment = testEnvironmentFactory($compiled)
-            ->setFilesystem(new StubFileSystem(['p' => '{% assign values = (1..3) %}{{ i }}']))
+            ->setFileSystem(new StubFileSystem(['p' => '{% assign values = (1..3) %}{{ i }}']))
             ->setLazyParsing(false)->build();
         $template = testParseString($environment, "{% render 'p' for (1..3) as i %}");
         $limitedContext = $environment->newRenderContext(resourceLimits: new ResourceLimits(cumulativeAssignScoreLimit: 11));
