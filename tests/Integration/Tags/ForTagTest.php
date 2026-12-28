@@ -471,3 +471,23 @@ describe('rendering with template backends', function () {
         expect($context->getRegister('for_stack'))->toBe([]);
     });
 })->with('template backends');
+
+test('hashes iterate as key/value pairs', function (string $expected, string $template, bool $compiled) {
+    assertTemplateResult(
+        $expected,
+        $template,
+        staticData: ['hash' => ['a' => 1, 'b' => 2, 'c' => 3], 'numeric' => [5 => 'five', 7 => 'seven'], 'list' => ['x', 'y']],
+        partials: ['pair' => '{{ pair[0] }}={{ pair[1] }};'],
+        compiled: $compiled,
+    );
+})->with([
+    'for' => ['a=1;b=2;c=3;', '{% for pair in hash %}{{ pair[0] }}={{ pair[1] }};{% endfor %}'],
+    'first and last' => ['a=1;b=2;c=3;', '{% for pair in hash %}{{ pair.first }}={{ pair.last }};{% endfor %}'],
+    'printed pair' => ['a1;b2;c3;', '{% for pair in hash %}{{ pair }};{% endfor %}'],
+    'offset and limit' => ['b=2;', '{% for pair in hash offset: 1 limit: 1 %}{{ pair[0] }}={{ pair[1] }};{% endfor %}'],
+    'reversed' => ['cba', '{% for pair in hash reversed %}{{ pair[0] }}{% endfor %}'],
+    'numeric keys' => ['5=five;7=seven;', '{% for pair in numeric %}{{ pair[0] }}={{ pair[1] }};{% endfor %}'],
+    'render for' => ['a=1;b=2;c=3;', "{% render 'pair' for hash %}"],
+    'tablerow' => ["<tr class=\"row1\">\n<td class=\"col1\">a1</td><td class=\"col2\">b2</td><td class=\"col3\">c3</td></tr>\n", '{% tablerow pair in hash %}{{ pair[0] }}{{ pair[1] }}{% endtablerow %}'],
+    'list' => ['x;y;', '{% for item in list %}{{ item }};{% endfor %}'],
+])->with('template backends');

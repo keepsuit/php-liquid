@@ -26,6 +26,19 @@ class CartDrop extends Drop implements Countable
 
 A `Traversable` drop's own public `key()`, `current()`, ... methods that are not part of an implemented interface are now reachable. PHP-side `json_encode()` and iteration of drops are unchanged.
 
+#### Hashes iterate as key/value pairs
+
+`for`, `tablerow` and `render ... for` over an associative array now give key/value pairs, like Shopify Liquid, instead of only the values:
+
+```diff
+-{% for value in hash %}{{ value }}{% endfor %}
++{% for pair in hash %}{{ pair[1] }}{% endfor %}
+```
+
+This includes any array for which `array_is_list()` is false, such as a list with gaps left by `array_filter()`. Pass it through `array_values()` to iterate over the values. Drops, iterators and other `Traversable` objects are unchanged.
+
+To iterate a collection as key/value pairs, pass its array (`$collection->all()`). To always get pairs, whatever the keys, pass `array_map(null, array_keys($array), $array)`.
+
 ### Medium impact
 
 #### Render-time outputs are no longer stored on the template

@@ -179,12 +179,14 @@ class Arr
     }
 
     /**
-     * Normalises a value iterated by `for` and `tablerow`: strings iterate once, non-iterables are empty.
+     * Normalises a value iterated by `for`, `tablerow` and `render ... for`: hashes iterate as key/value pairs,
+     * strings iterate once, non-iterables are empty.
      */
     public static function fromCollection(mixed $collection): array
     {
         return match (true) {
             $collection instanceof UndefinedVariable => throw $collection->toException(),
+            is_array($collection) && ! array_is_list($collection) => array_map(null, array_keys($collection), $collection),
             is_iterable($collection) => iterator_to_array($collection),
             is_string($collection) => $collection === '' ? [] : [$collection],
             default => [],
