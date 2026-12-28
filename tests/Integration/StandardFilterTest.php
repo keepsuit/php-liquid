@@ -345,6 +345,7 @@ test('date preserves timezone offsets', function (string $input, string $expecte
     expect($this->filters->invoke($this->context, 'date', $input, ['%z %:z %Z']))->toBe($expected);
 })->with([
     ['2024-03-05 14:07:09 UTC', '+0000 +00:00 UTC'],
+    ['2024-03-05T14:07:09Z', '+0000 +00:00 UTC'],
     ['2024-03-05 14:07:09 +0530', '+0530 +05:30 '],
     ['2024-03-05 14:07:09 -0330', '-0330 -03:30 '],
 ]);
