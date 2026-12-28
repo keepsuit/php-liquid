@@ -37,6 +37,8 @@ A `Traversable` drop's own public `key()`, `current()`, ... methods that are not
 
 This includes any array for which `array_is_list()` is false, such as a list with gaps left by `array_filter()`. Pass it through `array_values()` to iterate over the values. Drops, iterators and other `Traversable` objects are unchanged.
 
+To iterate a collection as key/value pairs, pass its array (`$collection->all()`). To always get pairs, whatever the keys, pass `array_map(null, array_keys($array), $array)`.
+
 ### Medium impact
 
 #### Render-time outputs are no longer stored on the template
