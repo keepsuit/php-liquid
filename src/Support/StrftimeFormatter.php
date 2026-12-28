@@ -71,7 +71,12 @@ final class StrftimeFormatter
             'L' => $date->format('v'),
             'N' => $date->format('u').'000',
             'z' => $date->format($colon ? 'P' : 'O'),
-            'Z' => preg_match('/^[+-]/', $date->getTimezone()->getName()) === 1 ? '' : $date->format('T'),
+            'Z' => match (true) {
+                preg_match('/^[+-]/', $date->getTimezone()->getName()) === 1 => '',
+                // PHP keeps the ISO 8601 `Z` suffix as the zone name, Ruby reports it as UTC.
+                $date->format('T') === 'Z' => 'UTC',
+                default => $date->format('T'),
+            },
             'n' => "\n",
             't' => "\t",
             '%' => '%',
