@@ -13,6 +13,7 @@ use Keepsuit\Liquid\Parse\ExpressionParser;
 use Keepsuit\Liquid\Parse\TagParseContext;
 use Keepsuit\Liquid\Parse\TokenType;
 use Keepsuit\Liquid\Render\RenderContext;
+use Keepsuit\Liquid\Support\Arr;
 use Keepsuit\Liquid\Support\UndefinedVariable;
 use Keepsuit\Liquid\Tag;
 use Keepsuit\Liquid\Template;
@@ -261,7 +262,7 @@ class RenderTag extends Tag implements CanBeCompiled, CanBeStreamed, HasParseTre
             throw $variable->toException();
         }
 
-        return is_iterable($variable) ? iterator_to_array($variable) : null;
+        return is_iterable($variable) ? Arr::fromCollection($variable) : null;
     }
 
     /** @internal */
