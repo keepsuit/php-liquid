@@ -316,7 +316,7 @@ test('date supports strftime directives and flags', function (string $format, st
     ['%H %I %M %S %m %y %Y', '14 02 07 09 03 24 2024'],
     ['%n%t%%', "\n\t%"],
     ['%s', '1709647629'],
-    ['%#a %Ec %::z %', '%#a %Ec %::z %'],
+    ['%#a %Ec %::z %:d %5:d %', '%#a %Ec %::z %:d %5:d %'],
 ]);
 
 test('date supports widths like Ruby', function (string $format, string $expected) {

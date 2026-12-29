@@ -15,7 +15,7 @@ final class StrftimeFormatter
     public function format(DateTimeInterface $date, string $format): string
     {
         return preg_replace_callback(
-            '/%([-_0^]*)((?:[1-9]\d{0,2})?)(:?)(.)/s',
+            '/%([-_0^]*)((?:[1-9]\d{0,2})?)(:(?=z))?(.)/s',
             function (array $match) use ($date): string {
                 [$literal, $flags, $width, $colon, $directive] = $match;
 
