@@ -6,7 +6,7 @@ use DateTimeInterface;
 
 /**
  * Ruby-compatible strftime formatting with English names, independent of locale.
- * Supports the `-`, `_`, `0` and `^` flags and `%:z`; unsupported directives are left as literal text.
+ * Supports the `-`, `_`, `0` and `^` flags, widths up to 999 and `%:z`; unsupported directives are left as literal text.
  *
  * @internal
  */
@@ -15,25 +15,48 @@ final class StrftimeFormatter
     public function format(DateTimeInterface $date, string $format): string
     {
         return preg_replace_callback(
-            '/%([-_0^]*)(:?)(.)/s',
+            '/%([-_0^]*)((?:[1-9]\d{0,2})?)(:?)(.)/s',
             function (array $match) use ($date): string {
-                [$literal, $flags, $colon, $directive] = $match;
+                [$literal, $flags, $width, $colon, $directive] = $match;
 
                 $value = $this->directive($date, $directive, $colon === ':');
                 if ($value === null) {
                     return $literal;
                 }
 
+                $width = (int) $width;
+
+                // For fractions of a second, the width is the number of digits.
+                if ($width > 0 && ($directive === 'N' || $directive === 'L')) {
+                    return substr(str_pad($date->format('u'), $width, '0'), 0, $width);
+                }
+
+                // `-` disables padding, otherwise the last padding flag wins.
+                $padding = str_contains($flags, '-') ? '-' : substr(str_replace('^', '', $flags), -1);
+
                 if (is_int($value)) {
-                    $width = str_contains($flags, '-') ? 0 : match ($directive) {
-                        'u', 'w' => 1, 'j' => 3, 'Y', 'G' => 4, default => 2,
+                    if ($padding === '-') {
+                        return (string) $value;
+                    }
+
+                    $width = $width ?: match ($directive) {
+                        's', 'u', 'w' => 1, 'j' => 3, 'Y', 'G' => 4, default => 2,
                     };
-                    $zeroPadded = str_contains($flags, '0') || (! str_contains($flags, '_') && ! str_contains('ekl', $directive));
+                    $zeroPadded = $padding === '0' || ($padding === '' && ! str_contains('ekl', $directive));
 
                     return sprintf($zeroPadded ? '%0*d' : '%*d', $width, $value);
                 }
 
-                return str_contains($flags, '^') ? strtoupper($value) : $value;
+                if (str_contains($flags, '^')) {
+                    $value = strtoupper($value);
+                }
+
+                return match (true) {
+                    $value === '' || $padding === '-' => $value,
+                    // The zeros go between the sign and the hours.
+                    $directive === 'z' => $value[0].str_pad(substr($value, 1), $width - 1, '0', STR_PAD_LEFT),
+                    default => str_pad($value, $width, $padding === '0' ? '0' : ' ', STR_PAD_LEFT),
+                };
             },
             $format
         ) ?? $format;
@@ -67,7 +90,7 @@ final class StrftimeFormatter
             'B' => $date->format('F'),
             'p' => $date->format('A'),
             'P' => $date->format('a'),
-            's' => $date->format('U'),
+            's' => $int('U'),
             'L' => $date->format('v'),
             'N' => $date->format('u').'000',
             'z' => $date->format($colon ? 'P' : 'O'),

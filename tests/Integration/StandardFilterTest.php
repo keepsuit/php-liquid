@@ -316,8 +316,41 @@ test('date supports strftime directives and flags', function (string $format, st
     ['%H %I %M %S %m %y %Y', '14 02 07 09 03 24 2024'],
     ['%n%t%%', "\n\t%"],
     ['%s', '1709647629'],
-    ['%5d %#a %Ec %::z %', '%5d %#a %Ec %::z %'],
+    ['%#a %Ec %::z %', '%#a %Ec %::z %'],
 ]);
+
+test('date supports widths like Ruby', function (string $format, string $expected) {
+    expect($this->filters->invoke($this->context, 'date', '2024-03-05 14:07:09.123456 UTC', [$format]))
+        ->toBe($expected);
+})->with([
+    ['%3N', '123'],
+    ['%6N', '123456'],
+    ['%12N', '123456000000'],
+    ['%2L', '12'],
+    ['%Y-%m-%dT%H:%M:%S.%3N%:z', '2024-03-05T14:07:09.123+00:00'],
+    ['%5d', '00005'],
+    ['%_5d', '    5'],
+    ['%05e', '00005'],
+    ['%10Y', '0000002024'],
+    ['%010s', '1709647629'],
+    ['%12s', '001709647629'],
+    ['%6b', '   Mar'],
+    ['%06b', '000Mar'],
+    ['%^6b', '   MAR'],
+    ['%-6b', 'Mar'],
+    ['%-06d', '5'],
+    ['%12F', '  2024-03-05'],
+    ['%5%', '    %'],
+    ['%6z', '+00000'],
+    ['%8:z', '+0000:00'],
+    ['%8Z', '     UTC'],
+    ['%1Y', '2024'],
+    ['%_06d', '000005'],
+]);
+
+test('date leaves widths above 999 as literal text', function () {
+    expect($this->filters->invoke($this->context, 'date', '2024-03-05', ['%1000d']))->toBe('%1000d');
+});
 
 test('date preserves unparseable values without warnings or coercion', function (mixed $input) {
     set_error_handler(function (int $severity, string $message): never {
